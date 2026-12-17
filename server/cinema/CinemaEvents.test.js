@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const register = require("./CinemaEvents");
 const { createSession, deleteSession } = require("../rooms/SessionManager");
-const { snapshot, removeCinemaParticipant } = require("./CinemaManager");
+const { getPublicCinemaState, snapshot, removeCinemaParticipant } = require("./CinemaManager");
 
 test("owner booking, seat conflicts, late entry, timeline and cleanup", t => {
     const room = createSession("owner", "Nova", "Cinema");
@@ -35,11 +35,21 @@ test("owner booking, seat conflicts, late entry, timeline and cleanup", t => {
     host("enter-hall");
     assert.equal(c.participants.guest.enteredHall,true);
     assert.equal(snapshot(c,c.playback.updatedAt+5000).time,5);
+    const before = { ...c.playback };
+    guest("lights", {lightsOff:true});
+    assert.equal(c.lightsOff, false);
+    host("lights", {lightsOff:true});
+    assert.equal(getPublicCinemaState(roomCode).lightsOff, true);
+    assert.deepEqual(c.playback, before);
     host("control",{time:15,playing:false});
     guest("control",{time:50,playing:true});
     late("open");
     late("confirm-ticket",{seatId:"F10"});
     assert.equal(c.participants.late.enteredHall,true);
+    assert.equal(getPublicCinemaState(roomCode).lightsOff,true);
+    host("lights",{lightsOff:false});
+    assert.equal(c.lightsOff,false);
+    host("lights",{lightsOff:true});
     assert.equal(snapshot(c,c.playback.updatedAt+5000).time,15);
     host("control",{time:25,playing:true});
     assert.equal(snapshot(c,c.playback.updatedAt+3000).time,28);
@@ -50,4 +60,5 @@ test("owner booking, seat conflicts, late entry, timeline and cleanup", t => {
     host("close");
     assert.equal(c.phase,"booking");
     assert.equal(c.playback.playing,false);
+    assert.equal(c.lightsOff,false);
 });

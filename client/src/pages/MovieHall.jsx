@@ -108,6 +108,13 @@ export default function MovieHall() {
     );
 
     const effectiveIsAdmin = !isInRoom || (cinemaState?.hostId ? cinemaState.hostId === socket.id : sessionIsHost);
+    const [soloLightsOff, setSoloLightsOff] = useState(false);
+    const lightsOff = isInRoom ? Boolean(cinemaState?.lightsOff) : soloLightsOff;
+    function toggleLights() {
+        if (isInRoom) socket.emit("cinema-lights", { roomCode, lightsOff: !lightsOff });
+        else setSoloLightsOff(value => !value);
+    }
+
     const effectiveFormat = isInRoom ? cinemaState?.format || "IMAX" : soloFormat;
     const effectiveDensity = isInRoom
         ? typeof cinemaState?.audienceDensity === "number"
@@ -681,6 +688,7 @@ export default function MovieHall() {
             )}
 
             <CinemaCanvas
+                lightsOff={lightsOff}
                 seats={seats}
                 seatClaims={Object.fromEntries(Object.entries(effectiveSeatClaims).filter(([,claim]) => claim.confirmed))}
                 npcOccupiedSeats={npcOccupiedSeats}
@@ -712,6 +720,8 @@ export default function MovieHall() {
             />
 
             <CinemaControlsOverlay
+                lightsOff={lightsOff}
+                onToggleLights={toggleLights}
                 mySeatId={mySeatId}
                 activeViewingSeatId={activeViewingSeatId}
                 selectedFormat={effectiveFormat}

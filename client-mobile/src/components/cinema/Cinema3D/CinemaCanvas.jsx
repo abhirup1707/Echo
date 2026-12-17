@@ -2,6 +2,7 @@ import { targetTime } from "../useScreeningClock";
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
+import { DimAudience } from "./DimAudience";
 import { CinemaAuditorium } from "./CinemaAuditorium";
 import { CinemaScreen3D } from "./CinemaScreen3D";
 import { CinemaSeats3D } from "./CinemaSeats3D";
@@ -313,6 +314,7 @@ function CinemaYouTubeSurface({
 }
 
 export function CinemaCanvas({
+    lightsOff = false,
     seats,
     seatClaims = {},
     npcOccupiedSeats = new Set(),
@@ -389,7 +391,7 @@ export function CinemaCanvas({
                         is360Active={is360Active}
                     />
 
-                    <CinemaAuditorium />
+                    <group visible={!lightsOff}><CinemaAuditorium /></group>
 
                     <CinemaScreen3D
                         selectedFormat={selectedFormat}
@@ -414,6 +416,7 @@ export function CinemaCanvas({
                         onAutoplayMuted={onAutoplayMuted}
                     />
 
+                    <group visible={!lightsOff}>
                     <CinemaSeats3D
                         seats={seats}
                         seatClaims={seatClaims}
@@ -430,6 +433,8 @@ export function CinemaCanvas({
                     />
 
                     <CinemaSurroundSpeakers isPlaying={isPlaying} isMuted={isMuted} />
+                    </group>
+                    {lightsOff && <DimAudience seats={seats} claims={seatClaims} mySeatId={mySeatId} />}
                 </Suspense>
             </Canvas>
 

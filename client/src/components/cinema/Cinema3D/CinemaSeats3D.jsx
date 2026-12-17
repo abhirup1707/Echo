@@ -11,7 +11,7 @@ const BACKREST_GEO = mergeGeometries([
     new RoundedBoxGeometry(.435,.595,.124,2,.058),
     new RoundedBoxGeometry(.404,.173,.158,2,.064).translate(0,.211,-.003),
     new RoundedBoxGeometry(.372,.34,.06,1,.028).translate(0,-.054,-.063)
-]);
+]).scale(1, .74, 1).translate(0, -.077, 0); // Keep the bottom aligned with the cushion.
 const PEDESTAL_GEO = new THREE.BoxGeometry(0.14, 0.2, 0.14);
 const ARMREST_GEO = mergeGeometries([-1,1].flatMap(side => [
     new RoundedBoxGeometry(.069,.083,.391,1,.027).translate(.223*side,0,0),

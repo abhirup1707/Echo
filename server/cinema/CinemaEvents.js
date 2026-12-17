@@ -89,6 +89,11 @@ module.exports = function registerCinemaEvents(io, socket) {
         updateClock(c, time, playing);
         io.to(code).emit("cinema-clock", {roomCode:code, ...snapshot(c)});
     }, true);
+    on("lights", ({ c, data, publish }) => {
+        if (c.phase !== "hall" || typeof data.lightsOff !== "boolean") return;
+        c.lightsOff = data.lightsOff;
+        publish();
+    }, true);
     on("set-format", ({c,data,publish}) => {
         if (["2D","3D","IMAX"].includes(data.format)) c.format = data.format;
         publish();
@@ -104,6 +109,7 @@ module.exports = function registerCinemaEvents(io, socket) {
     });
     on("close", ({c,publish}) => {
         c.phase = "booking";
+        c.lightsOff = false;
         for (const p of Object.values(c.participants)) p.enteredHall = false;
         updateClock(c,0,false);
         publish();

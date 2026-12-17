@@ -2,7 +2,7 @@ const { getSession } = require("../rooms/SessionManager");
 
 function ensureCinemaState(session) {
     return session.cinema ??= {
-        phase: "idle", format: "IMAX", audienceDensity: 0, isAudienceVisible: true,
+        phase: "idle", lightsOff: false, format: "IMAX", audienceDensity: 0, isAudienceVisible: true,
         seatClaims: {}, participants: {}, feature: null,
         playback: { time: 0, playing: false, updatedAt: Date.now(), revision: 0 }
     };
@@ -22,7 +22,7 @@ function getPublicCinemaState(roomCode) {
     if (!session) return null;
     const c = ensureCinemaState(session);
     return {
-        roomCode, hostId: session.host, phase: c.phase, format: c.format,
+        roomCode, hostId: session.host, phase: c.phase, lightsOff: c.lightsOff, format: c.format,
         audienceDensity: c.audienceDensity, isAudienceVisible: c.isAudienceVisible,
         seatClaims: c.seatClaims, participants: Object.values(c.participants),
         currentMovie: c.feature?.movie || null, currentVideo: c.feature?.video || null,

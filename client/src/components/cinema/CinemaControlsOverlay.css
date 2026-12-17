@@ -26,3 +26,5 @@
     .hall-tools {gap:5px; flex-wrap:wrap; justify-content:center}
     .hall-tools input,.hall-tools span {display:none}
 }
+
+@media(max-width:720px) { .hall-light-label { display:none; } }

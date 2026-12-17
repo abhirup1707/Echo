@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Armchair, Maximize2, Minimize2, Mic, MicOff, Pause, Play, Volume2, VolumeX, Settings2, Smile, ChevronLeft, Headphones } from "lucide-react";
+import { Lightbulb, LightbulbOff, Armchair, Maximize2, Minimize2, Mic, MicOff, Pause, Play, Volume2, VolumeX, Settings2, Smile, ChevronLeft, Headphones } from "lucide-react";
 import { VoiceContext } from "../../context/VoiceContext";
 import "./CinemaControlsOverlay.css";
 
@@ -9,7 +9,7 @@ function timer(seconds) {
 }
 
 export function CinemaControlsOverlay({
-    mySeatId, mediaTitle, mediaMode, isPlaying, isMuted, volume, viewMode, is360Active,
+    lightsOff, onToggleLights, mySeatId, mediaTitle, mediaMode, isPlaying, isMuted, volume, viewMode, is360Active,
     isFullscreen, isHost, roomCode, claimedCount, playbackReportRef, duration, reactions,
     onTogglePlay, onToggleMute, onVolumeChange, onSeek, onChangeViewMode, onToggle360,
     onChangeDensity, onToggleAudience, onChangeFormat, onOpenFeatureModal, onChangeSeat,
@@ -52,6 +52,12 @@ export function CinemaControlsOverlay({
             <header>
                 <button onClick={onChangeSeat}><ChevronLeft/> Seats</button>
                 <div><strong>{mediaTitle}</strong><small>{roomCode ? "Room " + roomCode + " · " : ""}{claimedCount} seated · {mySeatId}</small></div>
+                {isHost && <button type="button" onClick={onToggleLights}
+                    aria-label={lightsOff ? "Turn lights on" : "Turn lights off"}
+                    title={lightsOff ? "Turn lights on" : "Turn lights off"}>
+                    {lightsOff ? <LightbulbOff/> : <Lightbulb/>}
+                    <span className="hall-light-label">{lightsOff ? "Lights on" : "Lights off"}</span>
+                </button>}
                 {isHost && <button onClick={onOpenFeatureModal}>Choose film</button>}
                 <button aria-label="Fullscreen" onClick={onToggleFullscreen}>{isFullscreen?<Minimize2/>:<Maximize2/>}</button>
             </header>
