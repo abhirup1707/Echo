@@ -132,7 +132,7 @@ export default function WordRush() {
                             const guess = game.guesses[i];
                             const current = canGuess && i === game.guesses.length;
                             return <div key={i} className={"rush-row" + (current ? " current" : "")}>
-                                {Array.from({length:5},(_,j) => <b key={j} className={guess?.marks[j]} aria-label={guess && guess.word[j]+" "+guess.marks[j]}>
+                                {Array.from({length:5},(_,j) => <b key={j} style={{"--letter":j}} className={guess?.marks[j]} aria-label={guess && guess.word[j]+" "+guess.marks[j]}>
                                     {guess?.word[j] || (current && word[j])}</b>)}
                             </div>;
                         })}

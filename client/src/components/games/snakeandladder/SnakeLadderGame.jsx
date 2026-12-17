@@ -1,7 +1,6 @@
-import { useContext, useEffect, useState, useRef } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { ProfileContext } from "../../../context/ProfileContext";
 import SpectatorBanner from "../SpectatorBanner";
 import "./SnakeLadderGame.css";
 
@@ -20,69 +19,74 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
     const [rollValue, setRollValue] = useState(null);
     const [animPos, setAnimPos] = useState(null);
     const [effectFlash, setEffectFlash] = useState(null);
-    const animRef = useRef(null);
+    const board = useRef(null);
+    const lastDiceId = slRoom.dice?.id;
 
-    const lastDiceId = slRoom.dice ? slRoom.dice.id : 0;
-
-    useEffect(() => {
-        if (!slRoom.dice || !slRoom.lastMove) {
-            setRollValue(null); setAnimPos(null); setRolling(false); setEffectFlash(null);
-            return;
-        }
-
+    useLayoutEffect(() => {
         const move = slRoom.lastMove;
-        setAnimPos(move.from);
+        const value = slRoom.dice?.value;
         setEffectFlash(null);
-        setRolling(true);
-        setRollValue(null);
+        setAnimPos(null);
+        setRolling(false);
+        setRollValue(value ?? null);
+        if (!move || !value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const node = [...board.current.querySelectorAll(".sl-token")].find(el=>el.dataset.player === move.playerId);
+        if (!node) return;
 
-        let count = 0;
-        const rollInterval = setInterval(() => {
-            setRollValue(Math.floor(Math.random() * 6) + 1);
-            count++;
-            if (count >= 6) {
-                clearInterval(rollInterval);
-                setRollValue(slRoom.dice.value);
-                setRolling(false);
-                startMovement(move);
-            }
-        }, 80);
-
-        animRef.current = rollInterval;
-
-        return () => {
-            if (animRef.current) clearInterval(animRef.current);
-        };
-    }, [lastDiceId]);
-
-    function startMovement(move) {
-        const steps = move.to - move.from;
-        if (steps <= 0) {
-            setAnimPos(null);
-            return;
+        const width = board.current.clientWidth;
+        const origin = {x:parseFloat(node.style.left), y:parseFloat(node.style.top)};
+        const frames = [];
+        const timers = [];
+        let elapsed = 0;
+        function frame(point, ms, scale=1) {
+            elapsed += ms;
+            const x = (point.x-origin.x)*width/100, y = (point.y-origin.y)*width/100;
+            frames.push({transform:"translate3d("+x+"px,"+y+"px,0) scale("+scale+")",offset:elapsed});
         }
+        setRolling(true);
+        setAnimPos(move.from);
+        for(let i=0;i<5;i++) timers.push(setTimeout(()=>setRollValue(1+Math.floor(Math.random()*6)),i*70));
+        timers.push(setTimeout(()=>{ setRollValue(value); setRolling(false); },350));
 
-        let step = 0;
-        const interval = setInterval(() => {
-            step++;
-            setAnimPos(move.from + step);
-            if (step >= steps) {
-                clearInterval(interval);
-                if (move.effect) {
-                    animRef.current = setTimeout(() => {
-                        setEffectFlash(move.effect);
-                        animRef.current = setTimeout(() => {
-                            setEffectFlash(null);
-                            setAnimPos(null);
-                        }, 380);
-                    }, 110);
-                } else {
-                    animRef.current = setTimeout(() => setAnimPos(null), 200);
+        let point = center(Math.max(1,move.from));
+        frame(point,0);
+        frame(point,360);
+        for(let square=move.from+1;square<=move.to;square++) {
+            const next = center(square);
+            frame({x:(point.x+next.x)/2,y:(point.y+next.y)/2-2},51,1.24);
+            frame(next,54);
+            timers.push(setTimeout(()=>setAnimPos(square),elapsed));
+            point=next;
+        }
+        if (move.effect) {
+            timers.push(setTimeout(()=>setEffectFlash(move.effect),elapsed));
+            const path = board.current.querySelector('[data-trail="'+move.to+'"]');
+            if (path) {
+                const matrix = path.getScreenCTM();
+                const box = path.ownerSVGElement.getBoundingClientRect();
+                const length = path.getTotalLength();
+                for(let i=1;i<=36;i++) {
+                    const p = path.getPointAtLength(length*i/36).matrixTransform(matrix);
+                    frame({x:(p.x-box.left)*100/box.width,y:(p.y-box.top)*100/box.height},14,
+                        move.effect.type === "snake" ? 1.08 : 1 + .12*Math.abs(Math.sin(i*Math.PI/6)));
                 }
             }
-        }, 85);
-        animRef.current = interval;
-    }
+        }
+        frame(origin,60,1.15);
+        frame(origin,75);
+        const animation = node.animate(frames.map(f=>({...f,offset:f.offset/elapsed})),{duration:elapsed});
+        node.style.zIndex = 30;
+        animation.onfinish = () => {
+            node.style.zIndex = "";
+            setEffectFlash(null);
+            setAnimPos(null);
+        };
+        return () => {
+            timers.forEach(clearTimeout);
+            animation.cancel();
+            node.style.zIndex = "";
+        };
+    }, [lastDiceId]);
 
     function handleRoll() {
         if (rolling || isSpectator || !isMyTurn) return;
@@ -96,13 +100,13 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
     }
 
     function getPlayerPosition(player) {
-        if (animPos !== null && player.id === slRoom.lastMove?.playerId) return effectFlash?.to ?? animPos;
+        if (animPos !== null && player.id === slRoom.lastMove?.playerId) return animPos;
         return player.position;
     }
 
     const playerPositions = {};
     players.forEach(p => {
-        const pos = getPlayerPosition(p);
+        const pos = p.position;
 
         if (!playerPositions[pos]) playerPositions[pos] = [];
         playerPositions[pos].push(p);
@@ -124,15 +128,15 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
             </div>
 
             <div className="sl-layout">
-                <div className="sl-board-container">
+                <div ref={board} className="sl-board-container">
                     <TrailBoard snakes={slRoom.snakes} ladders={slRoom.ladders}/>
 
 
 
                     {players.map((p, idx) => {
-                        const pos = getPlayerPosition(p);
+                        const pos = p.position;
                         const glowStyle = {
-                            background: p.color,
+                            background: "radial-gradient(circle at 32% 20%,#fff9,transparent 35%),linear-gradient(150deg,"+p.color+",color-mix(in srgb,"+p.color+" 64%,black))",
                             "--token-glow": p.color,
                         };
                         const c = center(Math.max(1, pos));
@@ -142,7 +146,7 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
                         const isThisTurn = idx === slRoom.currentTurn;
                         return (
                             <div
-                                key={p.id}
+                                key={p.id} data-player={p.id}
                                 className={`sl-token${isThisTurn ? " sl-token-active" : ""}`}
                                 style={{
                                     ...glowStyle,
@@ -196,7 +200,7 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
                     </div>
 
                     <div className="sl-dice-area">
-                        {isFinished ? (
+                        {isFinished && animPos === null ? (
                             <div className="sl-finished">
                                 <div className="sl-winner-text">🏆 {slRoom.winner?.username} Wins!</div>
                                 <button

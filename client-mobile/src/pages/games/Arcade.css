@@ -74,7 +74,6 @@
 .arc-play .uno-hand-header { gap:10px; flex-wrap:wrap; }
 .arc-play .uno-opponent-card { padding:10px 14px; }
 .arc-play .uno-cards-fan { scrollbar-color:var(--accent) transparent; }
-.arc-play .uno-card-item.playable { box-shadow:0 0 0 2px var(--soft),0 6px 16px #08051466; }
 @container (max-width:705px) {
     .arc-play :is(.chess-main-layout,.ludo-main-layout,.sl-layout) { grid-template-columns:minmax(0,1fr); gap:12px; }
     .arc-play .sl-dice-area { order:-1; }
@@ -112,10 +111,49 @@
     .arc-play .uno-header-center { order:3; width:100%; justify-content:center; }
     .arc-play :is(.uno-back-btn,.uno-call-btn) { padding:9px 12px; font-size:13px; }
     .arc-play .uno-table { padding:12px; }
-    .arc-play .uno-table>* { zoom:.73; }
-    .arc-play .uno-cards-fan { zoom:.76; }
     .arc-play .uno-opponents-row { padding:2px; }
     .arc-play .uno-action-ticker { padding:7px; font-size:12px; }
     .arc-play .uno-opponent-card { padding:6px 11px; }
     .arc-play .uno-hand-header { margin-bottom:0; }
 }
+
+/* Board materials and move feedback */
+.arc-play .sl-token { transition:none; box-shadow:0 2px 0 #160e2c,0 4px 7px #05021399,inset 0 -2px 2px #08021455; }
+.arc-play .sl-board-container { background:#110b21; box-shadow:0 0 0 4px var(--ink),0 0 0 5px #ffffff17,0 14px 32px #08052055; }
+.arc-play .sl-board-container>svg { display:block; }
+.arc-play .sl-dice,.arc-play .ludo-dice-cube { box-shadow:inset 1px 2px white,inset -2px -3px 3px #d0d2e2,0 5px #b6afcd,0 11px 16px #06021766; }
+.arc-play .ludo-token { box-shadow:inset 0 2px 2px #ffffff70,inset 0 -3px 3px #0003,0 2px 0 #08041e88,0 4px 5px #04021a55; }
+.arc-play .ludo-token.clickable { outline:2px solid #fff9b9; outline-offset:2px; }
+.arc-play .ludo-board { box-shadow:0 0 0 4px var(--ink),0 12px 26px #0e0a1c88; }
+.arc-play .chess-piece-icon { position:relative; }
+.arc-play .chess-square { background-image:linear-gradient(135deg,#ffffff10,transparent 60%,#2e155313); }
+.arc-play .ttt-board { position:relative; grid-template-rows:repeat(3,minmax(0,1fr)); }
+.arc-play .ttt-cell { min-width:0; min-height:0; }
+.arc-mark,.arc-win { fill:none; stroke:currentColor; stroke-width:8; stroke-linecap:round; pointer-events:none; }
+.arc-mark { width:62%; display:block; }
+.arc-mark circle { transform-origin:center; transform:rotate(-90deg); }
+.arc-win { position:absolute; inset:0; z-index:2; stroke:#fffbda; stroke-width:4; filter:drop-shadow(0 0 4px #44ffcb); }
+#root .scribble-word-options.arc-deal button { border:1px solid #ffffff28; border-radius:15px; background:linear-gradient(130deg,var(--ink),var(--action)); color:white; padding:14px 24px; box-shadow:0 4px #09031c77; }
+#root .scribble-word-options.arc-deal button:hover { border-color:var(--soft); }
+#root .scribble-reveal-banner { background:var(--ink); border:1px solid var(--accent); border-radius:16px; box-shadow:0 8px 18px #10082e44; }
+@media(prefers-reduced-motion:no-preference) {
+    .arc-play .arc-mark>*,.arc-play .arc-win line { stroke-dasharray:1; animation:arc-draw .22s ease-out backwards; }
+    .arc-play .arc-mark path+path { animation-delay:.12s; }
+    .arc-play .arc-win line { animation-delay:.35s; animation-duration:.4s; }
+    .arc-play .sl-dice.rolling { animation:arc-roll .36s ease-in-out; }
+    .arc-play .chess-move-dot,.arc-play .chess-capture-ring { animation:arc-appear .16s ease-out; }
+    .arc-play .uno-winner-card,.arc-play .chess-gameover-card,.arc-play .ludo-winner-card,
+    .arc-play .sl-finished { animation:arc-appear .35s .18s backwards; }
+    .arc-play :is(.uno-winner-overlay,.ludo-winner-overlay,.chess-modal-backdrop:has(.chess-gameover-card)) { animation:arc-fade .25s .35s backwards; }
+    #root .rush-board .rush-row:not(.current) b:is(.near,.hit,.miss) { animation:arc-flip .34s calc(var(--letter)*65ms) backwards; }
+    #root .scribble-word-options.arc-deal button,#root .scribble-final-player,#root .scribble-reveal-banner { animation:arc-appear .3s ease-out backwards; }
+    #root .arc-deal button:nth-child(2),#root .scribble-final-player:nth-child(2) { animation-delay:60ms; }
+    #root .arc-deal button:nth-child(3),#root .scribble-final-player:nth-child(3) { animation-delay:120ms; }
+    #root .arc-deal button:nth-child(4) { animation-delay:180ms; }
+    #root .arc-deal button:nth-child(5) { animation-delay:240ms; }
+}
+@keyframes arc-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes arc-fade { from { opacity:0; } }
+@keyframes arc-appear { from { opacity:0; scale:.85; translate:0 6px; } 70% { scale:1.03; } }
+@keyframes arc-flip { 0%,48% { color:white; background:var(--ink); } 50% { transform:perspective(300px) rotateX(89deg); } 100% { transform:perspective(300px) rotateX(0); } }
+@keyframes arc-roll { 0% { transform:rotate(-25deg); } 42% { transform:translateY(-14px) rotate(38deg) scale(1.15); } 80% { transform:rotate(-9deg); } }

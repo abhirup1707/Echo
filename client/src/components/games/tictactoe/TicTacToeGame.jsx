@@ -129,9 +129,16 @@ export default function TicTacToeGame({ socket, roomCode, tttRoom }) {
                             className={getCellClass(i)}
                             onClick={() => handleMove(i)}
                         >
-                            {cell}
+                            {cell && <svg className="arc-mark" viewBox="0 0 60 60" aria-hidden="true">
+                                {cell === "X" ? <><path pathLength="1" d="M12 12L48 48"/><path pathLength="1" d="M48 12L12 48"/></>
+                                    : <circle pathLength="1" cx="30" cy="30" r="22"/>}
+                            </svg>}
                         </button>
                     ))}
+                    {tttRoom.winLine && <svg className="arc-win" viewBox="0 0 300 300" aria-hidden="true">
+                        <line pathLength="1" x1={50+100*(tttRoom.winLine[0]%3)} y1={50+100*Math.floor(tttRoom.winLine[0]/3)}
+                            x2={50+100*(tttRoom.winLine[2]%3)} y2={50+100*Math.floor(tttRoom.winLine[2]/3)}/>
+                    </svg>}
                 </div>
 
                 {isFinished && (

@@ -1,3 +1,4 @@
+import GameChat from "../games/GameChat";
 import { useContext, useEffect, useState } from "react";
 import { Check, Mic, MicOff, Palette, Pause, Play, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -113,6 +114,7 @@ export function ActivityDock() {
             <span>{currentSong.title}</span>
             <i className={isPlaying ? "dock-wave moving" : "dock-wave"} aria-hidden="true"><b/><b/><b/><b/></i>{isPlaying?<Pause/>:<Play/>}
         </button>}
+        {roomCode && <GameChat roomCode={roomCode}/>}
         {roomCode && <div id="game-voice-slot"/>}
         {roomCode && <button onClick={()=>navigate("/room")} className={hasUnreadChat?"dock-unread":""} aria-label={"Room "+roomCode}>
             <Users/><span>{roomCode}</span>

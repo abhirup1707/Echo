@@ -1,0 +1,30 @@
+.activity-dock .gc-toggle { position:relative; color:var(--soft); overflow:visible; }
+.activity-dock .gc-toggle[aria-expanded=true] { background:var(--action); color:white; }
+.gc-toggle b { position:absolute; right:-2px; top:-3px; background:#ee629b; color:#19071b; padding:0 4px; min-width:16px; font:800 10px/16px system-ui; border-radius:10px; }
+.gc-panel { position:fixed; z-index:12000; top:84px; right:20px; width:min(338px,calc(100vw - 20px)); height:min(420px,56dvh); display:flex; flex-direction:column; color:white; background:var(--surface); border:1px solid #ffffff26; border-radius:19px; box-shadow:0 16px 50px #05021280; overflow:hidden; }
+.gc-panel header,.gc-panel form,.gc-panel button { display:flex; align-items:center; gap:10px; }
+.gc-panel header { background:var(--ink); padding:10px 12px 10px 16px; font-size:14px; }
+.gc-panel header>svg { color:var(--accent); }
+.gc-panel button { justify-content:center; margin-left:auto; width:38px; height:38px; border-radius:12px; color:white; border:none; background:#ffffff0c; cursor:pointer; }
+.gc-panel small { display:block; font-size:11px; color:#c9c2da; margin:3px 0; }
+.gc-log { flex:1; min-height:0; padding:10px 14px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; overflow-wrap:anywhere; }
+.gc-log p { font-size:13px; color:#c9c2da; text-align:center; padding:18px; line-height:1.6; }
+.gc-log>div { max-width:87%; width:fit-content; margin:0 0 10px; }
+.gc-log>div>div { background:var(--ink); border-radius:4px 13px 13px; font-size:14px; padding:9px 12px; line-height:1.45; white-space:pre-wrap; }
+.gc-log .gc-mine { margin-left:auto; }
+.gc-mine small { text-align:right; }
+.gc-log .gc-mine>div,.gc-panel form button { background:var(--action); }
+.gc-log .gc-mine>div { border-radius:13px 4px 13px 13px; }
+.gc-panel form { border-top:1px solid #ffffff15; padding:10px; }
+.gc-panel input { min-width:0; flex:1; background:var(--bg-main); padding:10px 12px; border-radius:12px; border:1px solid #ffffff1c; color:white; font:inherit; font-size:16px; }
+.gc-panel input:focus { outline:1px solid var(--accent); }
+.gc-panel button:disabled { opacity:.5; cursor:default; }
+.gc-panel [role=alert] { color:#ffafb7; padding-inline:12px; }
+@media(max-width:768px) {
+    .gc-panel { top:70px; right:10px; height:min(275px,37dvh); }
+    #root .activity-dock:has(.gc-toggle) span { display:none; }
+    #root .activity-dock:has(.gc-toggle) button { padding-inline:7px; }
+}
+@media(min-width:1100px) {
+    .gc-panel { left:12px; right:auto; width:246px; }
+}

@@ -6,13 +6,13 @@
 .arc-tabs button { background:none; color:#c4bdd3; font:inherit; font-size:14px; font-weight:700; cursor:pointer; border:none; padding:11px 20px; border-radius:11px; }
 .arc-tabs button[aria-pressed=true] { background:var(--ink); color:white; box-shadow:inset 0 0 0 1px #ffffff15; }
 .arc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(258px,100%),1fr)); gap:18px; }
-@media(min-width:1190px) { .arc-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .arc-grid.solo .art-wordrush { grid-column:span 2; } }
+@media(min-width:1190px) { .arc-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:590px) { .arc-grid { gap:12px; } .arc-tabs { width:100%; } .arc-tabs button { flex:1; padding-inline:7px; } .arc-top { margin-bottom:16px; } }
 @media(min-width:591px) {
     .arc-grid:not(.solo) .art-wordrush { grid-column:1/-1; display:grid; grid-template-columns:36% 1fr; align-items:stretch; }
     .arc-grid:not(.solo) .art-wordrush .arc-cover { height:100%; min-height:145px; }
     .arc-grid:not(.solo) .art-wordrush .arc-body { justify-content:center; padding:20px 26px; }
-    .arc-grid:not(.solo) .art-wordrush .arc-actions { max-width:200px; margin-top:0; }
+    .arc-grid:not(.solo) .art-wordrush .arc-actions { max-width:300px; margin-top:0; }
     .arc-grid:not(.solo) .art-wordrush h2 { font-size:25px; }
     .arc-grid:not(.solo) .art-wordrush p { margin:4px 0 14px; }
 }

@@ -75,8 +75,8 @@ function generateDeck(playerCount = 4) {
     return deck;
 }
 
-function createRoom(roomCode) {
-    rooms[roomCode] = {
+function newGame(roomCode) {
+    return {
         roomCode,
         players: [],
         spectators: [],
@@ -93,6 +93,10 @@ function createRoom(roomCode) {
         reshuffleCount: 0,
         createdAt: new Date()
     };
+}
+
+function createRoom(roomCode) {
+    rooms[roomCode] = newGame(roomCode);
     return rooms[roomCode];
 }
 
@@ -404,6 +408,8 @@ function resetUnoGame(room) {
 }
 
 module.exports = {
+    newGame,
+    isValidMove,
     rooms,
     createRoom,
     getRoom,

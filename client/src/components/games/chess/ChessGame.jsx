@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useLayoutEffect, useEffect, useRef } from "react";
 
 import { chessSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
@@ -32,6 +32,33 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
     const isPlaying = chessRoom.status === "playing";
     const lastMove = chessRoom.lastMove;
     const isGameOver = ["checkmate", "stalemate", "resigned"].includes(chessRoom.status);
+
+    const boardRef = useRef(null);
+    useLayoutEffect(() => {
+        if (!lastMove || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const animations = [];
+        function slide(from, to) {
+            const origin = boardRef.current.querySelector('[data-square="'+from+'"]');
+            const target = boardRef.current.querySelector('[data-square="'+to+'"]');
+            const piece = target?.querySelector(".chess-piece-icon");
+            if (!origin || !piece) return;
+            const a = origin.getBoundingClientRect(), b = target.getBoundingClientRect();
+            const x = a.left-b.left, y = a.top-b.top;
+            const lift = lastMove.piece === "n" ? b.height*.42 : 3;
+            animations.push(piece.animate([
+                {transform:"translate("+x+"px,"+y+"px)",zIndex:5},
+                {transform:"translate("+x*.48+"px,"+(y*.48-lift)+"px) scale(1.1)",zIndex:5},
+                {transform:"translate(0,0)",zIndex:5}
+            ],{duration:280,easing:"cubic-bezier(.23,.62,.35,1)"}));
+        }
+        const {from,to,piece} = lastMove;
+        slide(from,to);
+        if (piece === "k" && Math.abs(from-to) === 2) {
+            const right = to > from;
+            slide(from + (right ? 3 : -4), from + (right ? 1 : -1));
+        }
+        return () => animations.forEach(a=>a.cancel());
+    }, [lastMove?.from,lastMove?.to]);
 
     const lastMoveRef = useRef(null);
     const playedGameOverRef = useRef(false);
@@ -236,7 +263,7 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
 
                     {/* Outer Board Frame */}
                     <div className="chess-board-outer">
-                        <div className="chess-board-grid">
+                        <div ref={boardRef} className="chess-board-grid">
                             {rows.map((r, rDisplayIdx) =>
                                 cols.map((c, cDisplayIdx) => {
                                     const squareIdx = r * 8 + c;
@@ -249,7 +276,7 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
 
                                     return (
                                         <div
-                                            key={squareIdx}
+                                            key={squareIdx} data-square={squareIdx}
                                             className={`chess-square ${isLight ? "light" : "dark"} ${isSelected ? "selected" : ""} ${isLastMoveSquare ? "last-move" : ""} ${isKingInCheck ? "in-check-king" : ""}`}
                                             onClick={() => handleSquareClick(squareIdx)}
                                         >

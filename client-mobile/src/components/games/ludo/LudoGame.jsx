@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useLayoutEffect, useEffect, useRef } from "react";
 
 import { ludoSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
@@ -56,6 +56,56 @@ const DICE_PIPS = {
 };
 
 export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
+    const boardRef = useRef(null);
+    const previous = useRef(ludoRoom.players);
+    useLayoutEffect(() => {
+        const prior = previous.current;
+        previous.current = ludoRoom.players;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const board = boardRef.current;
+        const stepSize = board.clientWidth / 15;
+        const tasks = [];
+        for (const player of ludoRoom.players) {
+            const old = prior.find(p=>p.id === player.id);
+            const color = player.color;
+            function cell(step,id) {
+                if (step < 0) return BASE_SLOTS[color][id];
+                if (step <= 50) return TRACK_COORDS[(START_INDEX[color]+step)%52];
+                return HOME_COORDS[color][step-51] || [7,7];
+            }
+            for (const {id,step} of player.tokens) {
+                const start = old?.tokens[id]?.step;
+                if (start == null || start === step || step-start > 6) continue;
+                const token = board.querySelector('[data-token="'+color+id+'"]');
+                const ghost = document.createElement("div");
+                ghost.className = "ludo-token token-" + color;
+                ghost.textContent = id+1;
+                Object.assign(ghost.style,{position:"absolute",left:0,top:0,zIndex:50,translate:"-50% -50%",pointerEvents:"none"});
+                board.appendChild(ghost);
+                const frames = [];
+                const frame = ([r,c],lift=0) => frames.push({
+                    transform:"translate("+((c+.5)*stepSize)+"px,"+((r+.5-lift)*stepSize)+"px) scale("+(lift?1.2:1)+")"
+                });
+                let pos = cell(start,id);
+                frame(pos);
+                const capture = step < 0;
+                for(let n=capture ? -1 : start+1; n<=step; n++){
+                    const next = cell(n,id);
+                    frame([(pos[0]+next[0])/2,(pos[1]+next[1])/2],capture || start === -1 ? 1 : .26);
+                    frame(next);
+                    pos = next;
+                }
+                const duration = capture || start === -1 ? 300 : (step-start)*94;
+                const flight = ghost.animate(frames,{duration});
+                const hidden = token?.animate([{opacity:0},{opacity:0}],duration);
+                const finish = () => { ghost.remove(); hidden?.cancel(); flight.cancel(); };
+                flight.onfinish = finish;
+                tasks.push(finish);
+            }
+        }
+        return () => tasks.forEach(f=>f());
+    }, [ludoRoom.players]);
+
     const myId = socket.id;
     const isSpectator = ludoRoom.spectators?.some(s => s.id === myId) || !ludoRoom.players?.some(p => p.id === myId);
     const isMyTurn = !isSpectator && ludoRoom.currentTurn === myId;
@@ -242,7 +292,7 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
             <div className="ludo-main-layout">
                 {/* 15x15 Ludo Board */}
                 <div className="ludo-board-wrapper">
-                    <div className="ludo-board">
+                    <div ref={boardRef} className="ludo-board">
                         {/* Red Yard Base (Top-Left 6x6) */}
                         <div className="ludo-base red">
                             <div className="ludo-base-player-tag">
@@ -252,15 +302,15 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
                                 {[0, 1, 2, 3].map(tid => {
                                     const token = redPlayer?.tokens?.find(t => t.id === tid);
                                     const inYard = token?.step === -1;
-                                    const clickable = inYard && isMyTurn && redPlayer?.id === myId && legalMoves.includes(tid);
+                                    const clickable = !isRolling && inYard && isMyTurn && redPlayer?.id === myId && legalMoves.includes(tid);
 
                                     return (
                                         <div key={tid} className="ludo-base-slot">
                                             {inYard && (
                                                 <div
-                                                    className={`ludo-token token-red ${clickable ? "clickable" : ""}`}
+                                                    data-token={"red"+tid} className={`ludo-token token-red ${clickable ? "clickable" : ""}`}
                                                     onClick={() => clickable && handleTokenClick(token, redPlayer)}
-                                                    title={`${redPlayer?.username || "Red"}'s Token ${tid + 1}`}
+                                                    title={`${redPlayer?.username || "Red"} · Token ${tid + 1}`}
                                                 >
                                                     {tid + 1}
                                                 </div>
@@ -280,15 +330,15 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
                                 {[0, 1, 2, 3].map(tid => {
                                     const token = greenPlayer?.tokens?.find(t => t.id === tid);
                                     const inYard = token?.step === -1;
-                                    const clickable = inYard && isMyTurn && greenPlayer?.id === myId && legalMoves.includes(tid);
+                                    const clickable = !isRolling && inYard && isMyTurn && greenPlayer?.id === myId && legalMoves.includes(tid);
 
                                     return (
                                         <div key={tid} className="ludo-base-slot">
                                             {inYard && (
                                                 <div
-                                                    className={`ludo-token token-green ${clickable ? "clickable" : ""}`}
+                                                    data-token={"green"+tid} className={`ludo-token token-green ${clickable ? "clickable" : ""}`}
                                                     onClick={() => clickable && handleTokenClick(token, greenPlayer)}
-                                                    title={`${greenPlayer?.username || "Green"}'s Token ${tid + 1}`}
+                                                    title={`${greenPlayer?.username || "Green"} · Token ${tid + 1}`}
                                                 >
                                                     {tid + 1}
                                                 </div>
@@ -308,15 +358,15 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
                                 {[0, 1, 2, 3].map(tid => {
                                     const token = yellowPlayer?.tokens?.find(t => t.id === tid);
                                     const inYard = token?.step === -1;
-                                    const clickable = inYard && isMyTurn && yellowPlayer?.id === myId && legalMoves.includes(tid);
+                                    const clickable = !isRolling && inYard && isMyTurn && yellowPlayer?.id === myId && legalMoves.includes(tid);
 
                                     return (
                                         <div key={tid} className="ludo-base-slot">
                                             {inYard && (
                                                 <div
-                                                    className={`ludo-token token-yellow ${clickable ? "clickable" : ""}`}
+                                                    data-token={"yellow"+tid} className={`ludo-token token-yellow ${clickable ? "clickable" : ""}`}
                                                     onClick={() => clickable && handleTokenClick(token, yellowPlayer)}
-                                                    title={`${yellowPlayer?.username || "Yellow"}'s Token ${tid + 1}`}
+                                                    title={`${yellowPlayer?.username || "Yellow"} · Token ${tid + 1}`}
                                                 >
                                                     {tid + 1}
                                                 </div>
@@ -336,15 +386,15 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
                                 {[0, 1, 2, 3].map(tid => {
                                     const token = bluePlayer?.tokens?.find(t => t.id === tid);
                                     const inYard = token?.step === -1;
-                                    const clickable = inYard && isMyTurn && bluePlayer?.id === myId && legalMoves.includes(tid);
+                                    const clickable = !isRolling && inYard && isMyTurn && bluePlayer?.id === myId && legalMoves.includes(tid);
 
                                     return (
                                         <div key={tid} className="ludo-base-slot">
                                             {inYard && (
                                                 <div
-                                                    className={`ludo-token token-blue ${clickable ? "clickable" : ""}`}
+                                                    data-token={"blue"+tid} className={`ludo-token token-blue ${clickable ? "clickable" : ""}`}
                                                     onClick={() => clickable && handleTokenClick(token, bluePlayer)}
-                                                    title={`${bluePlayer?.username || "Blue"}'s Token ${tid + 1}`}
+                                                    title={`${bluePlayer?.username || "Blue"} · Token ${tid + 1}`}
                                                 >
                                                     {tid + 1}
                                                 </div>
@@ -388,13 +438,13 @@ export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
                                         {tokens.length > 0 && (
                                             <div className="ludo-cell-tokens-wrap">
                                                 {tokens.map(({ token, player }) => {
-                                                    const clickable = isMyTurn && player.id === myId && legalMoves.includes(token.id);
+                                                    const clickable = !isRolling && isMyTurn && player.id === myId && legalMoves.includes(token.id);
                                                     return (
                                                         <div
-                                                            key={`${player.id}-${token.id}`}
+                                                            key={`${player.id}-${token.id}`} data-token={player.color+token.id}
                                                             className={`ludo-token token-${player.color} ${clickable ? "clickable" : ""}`}
                                                             onClick={() => clickable && handleTokenClick(token, player)}
-                                                            title={`${player.username}'s Token ${token.id + 1}`}
+                                                            title={`${player.username} · Token ${token.id + 1}`}
                                                         >
                                                             {token.id + 1}
                                                         </div>

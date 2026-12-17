@@ -1,3 +1,5 @@
+import { useLocation, useNavigate } from "react-router-dom";
+import { catalog } from "../components/games/catalog";
 import { useEffect, useState, useContext } from "react";
 import socket from "../socket";
 import "./Room.css";
@@ -63,6 +65,14 @@ function Room() {
     isHost,
     kickMember
   } = useContext(SessionContext);
+
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  useEffect(() => {
+    if (!sessionRoomCode || !members.some(member => member.id === socket.id)) return;
+    const game = catalog.find(g => g.slug === state?.game);
+    if (game) navigate("/games/" + game.slug, {replace:true});
+  }, [state, sessionRoomCode, members, navigate]);
 
   const [isJoiningPending, setIsJoiningPending] = useState(() => {
     return Boolean(sessionStorage.getItem("echo_auto_join_room")) && !sessionRoomCode;
@@ -130,30 +140,30 @@ useEffect(() => {
   }, [profile?.username, sessionRoomCode]);
 
   useEffect(() => {
-    socket.on("session-created", (room) => {
+    const created = room => {
       setSessionRoomCode(room.code);
       setSessionUsername(username);
       setMembers(room.members);
       setIsJoiningPending(false);
-    });
-
-    socket.on("members-updated", (members) => {
+    };
+    const updated = members => {
       setMembers(members);
       setIsJoiningPending(false);
-    });
-
-    socket.on("room-not-found", () => {
+    };
+    const missing = () => {
       alert("Room not found or session has ended.");
       setIsJoiningPending(false);
       setSessionRoomCode("");
       sessionStorage.removeItem("echo_auto_join_room");
       sessionStorage.removeItem("echoRoomCode");
-    });
-
+    };
+    socket.on("session-created", created);
+    socket.on("members-updated", updated);
+    socket.on("room-not-found", missing);
     return () => {
-      socket.off("session-created");
-      socket.off("members-updated");
-      socket.off("room-not-found");
+      socket.off("session-created", created);
+      socket.off("members-updated", updated);
+      socket.off("room-not-found", missing);
     };
   }, []);
 

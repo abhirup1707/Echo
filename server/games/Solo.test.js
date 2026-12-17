@@ -76,3 +76,61 @@ test("Snakes & Ladders resolves a ladder and rolls once for the computer", t => 
     assert.equal(g.state.currentTurn,0);
     assert.equal(g.state.dice.id,2);
 });
+
+test("UNO keeps the computer hand private and handles draw, skip, wild, win and replay", t => {
+    const uno = require("./uno/UnoManager");
+    const number = (id,color) => ({id,color,type:"number",value:id});
+    t.mock.method(uno, "startUnoGame", room => {
+        room.gameId++;
+        room.status = "playing";
+        room.winner = null;
+        room.activeColor = "red";
+        room.currentTurnIndex = 0;
+        room.discardPile = [number("1","red")];
+        room.deck = [number("5","green"),number("6","yellow")];
+        room.players[0].hand = [number("2","red"),number("4","blue")];
+        room.players[1].hand = [
+            {id:"skip",color:"red",type:"skip",value:"skip"},
+            {id:"wild",color:"wild",type:"wild",value:"wild"},
+            number("7","blue")
+        ];
+    });
+    const g = play(t,"uno");
+    assert.deepEqual(g.state.players[1].hand,[]);
+    g.move("play",{cardId:"4"});
+    assert.equal(g.state.topCard.id,"1");
+    g.move("play",{cardId:"2"});
+    g.move("draw");
+    assert.equal(g.state.players[0].cardCount,1);
+    g.tick();
+    assert.equal(g.state.topCard.id,"skip");
+    assert.equal(g.state.currentTurn,"cpu");
+    g.tick();
+    assert.equal(g.state.activeColor,"blue");
+    assert.equal(g.state.players[1].hasCalledUno,true);
+    g.move("draw");
+    g.tick();
+    assert.equal(g.state.winner.id,"cpu");
+    g.move("play-again");
+    assert.equal(g.state.gameId,2);
+    assert.equal(g.state.status,"playing");
+});
+
+test("UNO computer draws when blocked and a wild requires a valid color", t => {
+    const uno = require("./uno/UnoManager");
+    t.mock.method(uno, "startUnoGame", room => {
+        room.activeColor = "red";
+        room.discardPile = [{color:"red",value:"2"}];
+        room.deck = [{id:"3",color:"yellow",value:"3"}];
+        room.players[0].hand = [{id:"w",type:"wild",color:"wild",value:"wild"},{id:"1",color:"red",value:"1"}];
+        room.players[1].hand = [{id:"4",color:"blue",value:"4"}];
+    });
+    const g = play(t,"uno");
+    g.move("play",{cardId:"w",chosenColor:"purple"});
+    assert.equal(g.state.players[0].cardCount,2);
+    g.move("play",{cardId:"w",chosenColor:"green"});
+    g.tick();
+    assert.equal(g.state.currentTurn,"test");
+    assert.equal(g.state.players[1].cardCount,2);
+    assert.equal(g.state.activeColor,"green");
+});

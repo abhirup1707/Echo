@@ -1,9 +1,11 @@
+const uno = require("./uno/UnoManager");
 const chess = require("./chess/ChessManager");
 const ludo = require("./ludo/LudoManager");
 const sl = require("./snakeandladder/SLManager");
 const ttt = require("./tictactoe/TicTacToeManager");
 
 const games = {
+    uno: [uno, uno.getPublicUnoRoom],
     chess: [chess, chess.getPublicChessRoom],
     ludo: [ludo, ludo.getPublicLudoRoom],
     sl: [sl, sl.getPublicRoom],
@@ -20,6 +22,29 @@ function pickBest(options, score) {
         }
     }
     return choice;
+}
+
+const colors = ["red","blue","green","yellow"];
+
+function unoTurn(room) {
+    const cpu = room.players[1];
+    const opponentSize = room.players[0].hand.length;
+    const options = cpu.hand.filter(card => uno.isValidMove(card, room.discardPile.at(-1), room.activeColor));
+    if (!options.length) return uno.playerDrawCard(room, cpu.id);
+
+    const count = color => cpu.hand.filter(c => c.color === color).length;
+    const card = pickBest(options, c => {
+        if (c.type === "swap") return cpu.hand.length > opponentSize + 1 ? 15 : -10;
+        if (c.type === "wild4") return opponentSize <= 2 ? 14 : 1;
+        if (c.type === "wild") return 0;
+        return count(c.color) + (c.type === "number" ? 1 : 6);
+    });
+    const color = card.color === "wild" ? pickBest(colors, count) : null;
+    uno.playCard(room, cpu.id, card.id, color);
+    if (room.status === "playing" && cpu.hand.length === 1) {
+        cpu.hasCalledUno = true;
+        room.lastAction += " · Computer called UNO!";
+    }
 }
 
 function chessTurn(room) {
@@ -102,7 +127,7 @@ module.exports = function registerSolo(socket) {
         room = null;
     }
     function send() {
-        socket.emit("solo:state", kind, games[kind][1](room));
+        socket.emit("solo:state", kind, games[kind][1](room, socket.id));
     }
     function later(ms, fn) {
         timer = setTimeout(() => {
@@ -112,6 +137,10 @@ module.exports = function registerSolo(socket) {
     }
     function start(game) {
         if (typeof game !== "string" || !Object.hasOwn(games, game)) return;
+        if (game === "uno" && kind === game && room?.status === "finished") {
+            uno.startUnoGame(room);
+            return afterUno(1350);
+        }
         const scores = kind === game && room?.scores;
         close();
         kind = game;
@@ -123,9 +152,22 @@ module.exports = function registerSolo(socket) {
             if (kind === "chess") player.color = i ? "b" : "w";
             if (kind === "sl") Object.assign(player, {position:0, color:sl.PLAYER_COLORS[i]});
         });
+        if (kind === "uno") {
+            uno.startUnoGame(room);
+            return afterUno(1350);
+        }
         if (scores) room.scores = scores;
         if (kind === "ludo") ludo.startLudoGame(room);
         send();
+    }
+    function afterUno(delay = 1000) {
+        send();
+        if (room.status === "playing" && room.currentTurnIndex === 1) {
+            later(delay, () => {
+                unoTurn(room);
+                afterUno();
+            });
+        }
     }
     function afterLudo() {
         send();
@@ -160,7 +202,22 @@ module.exports = function registerSolo(socket) {
             room.winner = "b";
             return send();
         }
+        if (action === "uno-call-uno") {
+            if (uno.playerCallUno(room, socket.id)) send();
+            return;
+        }
         if (timer) return;
+        if (kind === "uno") {
+            if (room.currentTurnIndex !== 0) return;
+            if (action === "uno-draw") uno.playerDrawCard(room, socket.id);
+            else if (action === "uno-play") {
+                const card = room.players[0].hand.find(c => c.id === data.cardId);
+                if (!card || (card.color === "wild" && !colors.includes(data.chosenColor))) return;
+                const color = card.color === "wild" ? data.chosenColor : null;
+                if (!uno.playCard(room, socket.id, card.id, color).success) return;
+            } else return;
+            return afterUno();
+        }
         if (kind === "chess") {
             const {from,to,promotion} = data;
             if (room.turn !== "w" || !Number.isInteger(from) || room.board[from]?.color !== "w") return;

@@ -1,5 +1,6 @@
+import CardTable from "./CardTable";
+import { Card, CardBack } from "./Card";
 import { useState, useEffect, useRef } from "react";
-import socket from "../../../socket";
 import { unoSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
 import "./UnoGame.css";
@@ -12,15 +13,11 @@ const COLOR_MAP = {
     wild: "#111111"
 };
 
-export default function UnoGame({ roomCode, unoRoom, onLeave }) {
+export default function UnoGame({ socket, roomCode, unoRoom, onLeave }) {
     const [selectedWildCard, setSelectedWildCard] = useState(null);
 
-    // Animation phases: "shuffling" -> "dealing" -> "ready"
-    const [animationPhase, setAnimationPhase] = useState("ready");
-    const [dealtCount, setDealtCount] = useState(0);
     const [isReshuffling, setIsReshuffling] = useState(false);
 
-    const lastGameIdRef = useRef(unoRoom.gameId || 0);
     const lastReshuffleCountRef = useRef(unoRoom.reshuffleCount || 0);
     const playedVictoryRef = useRef(false);
 
@@ -38,44 +35,11 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
     const isSpectator = unoRoom.isSpectator || !players.some(p => p.id === myId);
     const me = players.find(p => p.id === myId);
     const myHand = me?.hand || [];
-    const isMyTurn = !isSpectator && unoRoom.currentTurn === myId && animationPhase === "ready";
-    const isHost = players[0] && players[0].id === myId;
+    const isMyTurn = !isSpectator && unoRoom.currentTurn === myId;
     const topCard = unoRoom.topCard;
     const activeColor = unoRoom.activeColor || topCard?.color || "red";
 
     const opponents = players.filter(p => p.id !== myId);
-
-    // Initial game start shuffle & 1-by-1 dealing animation
-    useEffect(() => {
-        if (unoRoom.status === "playing" && unoRoom.gameId !== lastGameIdRef.current) {
-            lastGameIdRef.current = unoRoom.gameId;
-
-            // Trigger Shuffle
-            setAnimationPhase("shuffling");
-
-            const shuffleTimer = setTimeout(() => {
-                // Trigger 1-by-1 Dealing
-                setAnimationPhase("dealing");
-                const totalCardsToDeal = players.length * 7;
-                let currentDeal = 0;
-
-                const dealInterval = setInterval(() => {
-                    currentDeal++;
-                    setDealtCount(currentDeal);
-
-                    if (currentDeal >= totalCardsToDeal) {
-                        clearInterval(dealInterval);
-                        setTimeout(() => {
-                            setAnimationPhase("ready");
-                        }, 400);
-                    }
-                }, Math.max(40, Math.min(120, Math.floor(2000 / totalCardsToDeal))));
-
-            }, 1400);
-
-            return () => clearTimeout(shuffleTimer);
-        }
-    }, [unoRoom.gameId, unoRoom.status, players.length]);
 
     // Reshuffle animation when draw deck is exhausted and discard pile is reshuffled
     useEffect(() => {
@@ -151,12 +115,8 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
         socket.emit("uno-play-again", { roomCode });
     }
 
-    const totalToDeal = players.length * 7;
-    const dealingActivePlayerIndex = animationPhase === "dealing" ? (dealtCount % (players.length || 1)) : -1;
-    const dealingActivePlayer = players[dealingActivePlayerIndex];
-
     return (
-        <div className="uno-game-container">
+        <CardTable room={unoRoom}>
             {isSpectator && (
                 <SpectatorBanner
                     gameTitle="UNO"
@@ -174,10 +134,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                     <div className="uno-turn-badge">
                         <span className="uno-turn-dot" />
                         <strong>
-                            {animationPhase !== "ready"
-                                ? "Setting Up Game..."
-                                : isMyTurn
-                                ? "Your Turn!"
+                            {isMyTurn ? "Your Turn!"
                                 : `${unoRoom.currentTurnUsername || "Waiting"}'s Turn`}
                         </strong>
                     </div>
@@ -213,31 +170,29 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
             <div className="uno-action-ticker">
                 {isReshuffling
                     ? "🔄 Reshuffling discard pile into draw deck..."
-                    : animationPhase === "shuffling"
-                    ? "🃏 Shuffling the UNO deck..."
-                    : animationPhase === "dealing"
-                    ? `🎴 Dealing 7 cards to each member 1 by 1... (${dealtCount} / ${totalToDeal})`
                     : (unoRoom.lastAction || "Game started!")}
             </div>
 
             {/* ── OPPONENTS CIRCLE ── */}
             <div className="uno-opponents-row">
                 {opponents.map((p, idx) => {
-                    const isTheirTurn = unoRoom.currentTurn === p.id && animationPhase === "ready";
-                    const isReceivingCard = animationPhase === "dealing" && dealingActivePlayer?.id === p.id;
+                    const isTheirTurn = unoRoom.currentTurn === p.id;
 
                     return (
                         <div
-                            key={p.id}
-                            className={`uno-opponent-card ${isTheirTurn ? "active-turn" : ""} ${isReceivingCard ? "active-turn" : ""}`}
+                            key={p.id} data-seat={p.id}
+                            className={`uno-opponent-card ${isTheirTurn ? "active-turn" : ""}`}
                         >
+                            <div className="uno-mini-hand" aria-hidden="true">
+                                {Array.from({length:Math.min(5,p.cardCount)},(_,i)=> <i key={i} style={{"--angle":(i-2)*9+"deg"}}/>)}
+                            </div>
                             <div className="uno-opponent-avatar">
                                 {p.username.charAt(0).toUpperCase()}
                             </div>
                             <div className="uno-opponent-details">
                                 <strong>{p.username}</strong>
                                 <span className="uno-card-count-badge">
-                                    🎴 {p.cardCount} card{p.cardCount !== 1 ? "s" : ""}
+                                    {p.cardCount} card{p.cardCount !== 1 ? "s" : ""}
                                 </span>
                                 {p.cardCount === 1 && <span className="uno-alert-badge">UNO!</span>}
                             </div>
@@ -254,9 +209,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                     onClick={() => !isSpectator && isMyTurn && handleDraw()}
                     title={!isSpectator && isMyTurn ? "Click to draw card" : isSpectator ? "Spectating" : "Wait for your turn"}
                 >
-                    <div className="uno-card-back">
-                        <span>UNO</span>
-                    </div>
+                    <CardBack/>
                     <span className="uno-deck-label">
                         {isReshuffling ? "Shuffling..." : `Draw (${unoRoom.deckCount})`}
                     </span>
@@ -264,26 +217,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
 
                 {/* Discard Pile (Top Card) */}
                 <div className="uno-discard-pile">
-                    {topCard && animationPhase === "ready" ? (
-                        <div
-                            className={`uno-card-item top-card card-${topCard.color} card-${topCard.type}`}
-                            style={{ "--card-color": COLOR_MAP[topCard.color] || "#111" }}
-                        >
-                            <div className="uno-card-inner">
-                                <span className="uno-card-corner top-left">{formatCardCorner(topCard)}</span>
-
-                                <div className="uno-card-center-oval">
-                                    {renderCardCenter(topCard)}
-                                </div>
-
-                                <span className="uno-card-corner bottom-right">{formatCardCorner(topCard)}</span>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="uno-card-back" style={{ opacity: 0.6 }}>
-                            <span>UNO</span>
-                        </div>
-                    )}
+                    {topCard && <Card top card={topCard}/>}
                 </div>
             </div>
 
@@ -351,47 +285,13 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                     <div className="uno-hand-header">
                         <span>
                             Your Hand ({myHand.length} cards)
-                            {animationPhase === "dealing" && dealingActivePlayer?.id === myId && " • Receiving cards..."}
                         </span>
                         {isMyTurn && <span className="uno-hint-text">Play a card or draw</span>}
                     </div>
 
                     <div className="uno-cards-fan">
-                        {myHand.map(card => {
-                            const playable = isCardPlayable(card);
-                            return (
-                                <div
-                                    key={card.id}
-                                    className={`uno-card-item card-${card.color} card-${card.type} ${playable ? "playable" : "dimmed"}`}
-                                    style={{ "--card-color": COLOR_MAP[card.color] || "#111" }}
-                                    onClick={() => handleCardClick(card)}
-                                >
-                                    <div className="uno-card-inner">
-                                        <span className="uno-card-corner top-left">{formatCardCorner(card)}</span>
-
-                                        <div className="uno-card-center-oval">
-                                            {renderCardCenter(card)}
-                                        </div>
-
-                                        <span className="uno-card-corner bottom-right">{formatCardCorner(card)}</span>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
-            {/* ── INITIAL SHUFFLE ANIMATION OVERLAY ── */}
-            {animationPhase === "shuffling" && (
-                <div className="uno-shuffle-modal">
-                    <div className="uno-shuffle-deck-box">
-                        <div className="uno-shuffle-card-slice">UNO</div>
-                        <div className="uno-shuffle-card-slice">UNO</div>
-                        <div className="uno-shuffle-card-slice">UNO</div>
-                    </div>
-                    <div className="uno-shuffle-title">
-                        🃏 Shuffling the UNO Deck...
+                        {myHand.map(card => <Card key={card.id} card={card}
+                            playable={isCardPlayable(card)} play={handleCardClick}/>)}
                     </div>
                 </div>
             )}
@@ -462,51 +362,6 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                     </div>
                 </div>
             )}
-        </div>
+        </CardTable>
     );
-}
-
-// Render the iconic Center of each card
-function renderCardCenter(card) {
-    if (!card) return null;
-
-    // Wild Draw 4: Bold "+4" in the middle of the white oval
-    if (card.type === "wild4") {
-        return <span className="uno-wild4-text">+4</span>;
-    }
-
-    // Wild Color Change: Real 4-color segmented oval inside the white oval
-    if (card.type === "wild") {
-        return <div className="uno-wild-wheel" title="Wild Color Change" />;
-    }
-
-    // Swap Card: ⇄ swap icon with SWAP label
-    if (card.type === "swap") {
-        return (
-            <div className="uno-swap-symbol-wrap" title="Swap Hands">
-                <span className="uno-swap-icon">⇄</span>
-                <span className="uno-swap-text">SWAP</span>
-            </div>
-        );
-    }
-
-    // Action cards
-    if (card.type === "skip") return <span>⊘</span>;
-    if (card.type === "reverse") return <span>⇄</span>;
-    if (card.type === "draw2") return <span>+2</span>;
-
-    // Number cards
-    return <span>{card.value}</span>;
-}
-
-// Format Corner text/symbol
-function formatCardCorner(card) {
-    if (!card) return "";
-    if (card.type === "skip") return "⊘";
-    if (card.type === "reverse") return "⇄";
-    if (card.type === "draw2") return "+2";
-    if (card.type === "wild") return "★";
-    if (card.type === "wild4") return "+4";
-    if (card.type === "swap") return "⇄";
-    return card.value;
 }

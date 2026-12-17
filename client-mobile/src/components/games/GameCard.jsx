@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Bot, Users, Play, Pencil, Dices, ArrowUpRight } from "lucide-react";
+import { Bot, Users, Play, Pencil, Dices } from "lucide-react";
 import "./GameCard.css";
 
 const art = {
@@ -20,9 +20,7 @@ export default function GameCard({game, players, roomCode, mode}) {
     const {title,id,slug,hint,bot,color,max} = game;
     const path = "/games/" + slug;
     const word = id === "wordrush";
-    const solo = bot && mode !== "Friends";
-    const wordSolo = word && mode === "Solo";
-    const playable = roomCode || (word && mode !== "Friends");
+    const solo = (word || bot) && mode !== "Friends";
     return <article className={"arc-card art-"+id} style={{"--tint":color}}>
         <div className="arc-cover">
             <div className="arc-art" aria-hidden="true">{art[id]}</div>
@@ -31,10 +29,12 @@ export default function GameCard({game, players, roomCode, mode}) {
         <div className="arc-body">
             <h2>{title}</h2><p>{hint}</p>
             <div className="arc-actions">
-                {solo && <Link to={path+"?solo"} className="arc-primary" aria-label={"Play "+title+" against computer"}><Bot size={17}/> Solo</Link>}
-                {(word || mode !== "Solo") && <Link to={wordSolo ? path+"?solo" : playable ? path : "/room"} className={solo ? "arc-secondary" : "arc-primary"}>
-                    {playable ? <Play size={14} fill="currentColor"/> : <ArrowUpRight size={16}/>}
-                    {word && playable ? (roomCode && !wordSolo ? "Play in room" : "Play") : roomCode ? (solo ? "Friends" : "Play in room") : (solo ? "Rooms" : "Join a room")}
+                {solo && <Link to={path+"?solo"} className="arc-primary" aria-label={"Play "+title+" solo"}>
+                    {word ? <Play size={15}/> : <Bot size={17}/>} Solo
+                </Link>}
+                {mode !== "Solo" && <Link to={roomCode ? path : "/room"} state={roomCode ? null : {game:slug}}
+                    aria-label={"Play "+title+" with friends"} className={solo ? "arc-secondary" : "arc-primary"}>
+                    <Users size={16}/> Friends
                 </Link>}
             </div>
         </div>

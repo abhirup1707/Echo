@@ -1015,7 +1015,7 @@ export default function ScribbleGame({
                                 </p>
 
 
-                                <div className="scribble-word-options">
+                                <div className="scribble-word-options arc-deal">
 
                                     {
 

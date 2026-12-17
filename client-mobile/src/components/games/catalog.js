@@ -5,5 +5,5 @@ export const catalog = [
     { slug:"tictactoe", id:"ttt", title:"Tic-Tac-Toe", max:2, color:"#fc98c9", bot:true, hint:"Connect three marks in a row." },
     { slug:"snakeandladder", id:"sl", title:"Snakes & Ladders", max:6, color:"#f7bb76", bot:true, hint:"Climb the board and land exactly on 100." },
     { slug:"scribble", id:"scribble", title:"Scribble", max:20, color:"#93a5ff", hint:"Draw a clue. Guess your friends’ sketches." },
-    { slug:"uno", id:"uno", title:"UNO", max:15, color:"#ff918a", hint:"Match a color or number and empty your hand." }
+    { slug:"uno", id:"uno", title:"UNO", bot:true, max:15, color:"#ff918a", hint:"Match a color or number and empty your hand." }
 ];
