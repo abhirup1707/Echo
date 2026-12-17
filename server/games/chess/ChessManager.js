@@ -27,8 +27,8 @@ function createInitialBoard() {
     return board;
 }
 
-function createRoom(roomCode) {
-    rooms[roomCode] = {
+function newGame(roomCode) {
+    return {
         roomCode,
         board: createInitialBoard(),
         players: [], // [ { id, username, color: 'w'|'b' } ]
@@ -47,6 +47,10 @@ function createRoom(roomCode) {
         moveHistory: [],
         createdAt: new Date()
     };
+}
+
+function createRoom(roomCode) {
+    rooms[roomCode] = newGame(roomCode);
     return rooms[roomCode];
 }
 
@@ -503,6 +507,8 @@ function getPublicChessRoom(room) {
 }
 
 module.exports = {
+    newGame,
+    getAllLegalMoves,
     rooms,
     createRoom,
     getRoom,

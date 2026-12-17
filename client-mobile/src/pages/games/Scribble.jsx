@@ -59,14 +59,15 @@ export default function Scribble() {
     if (!roomCode) {
         return (
             <div className="scribble-no-room">
-                <h1>🎨 Scribble</h1>
-                <p>Join an Echo Session first.</p>
+                <h1>Scribble</h1>
+                <p>Join or create a room to draw with friends.</p>
+                <button className="arc-primary" onClick={() => navigate("/room")}>Open rooms</button>
                 <button
                     className="start-btn"
                     style={{ marginTop: "24px", maxWidth: "220px" }}
                     onClick={() => navigate("/games")}
                 >
-                    ⬅ Back to Games
+                    ← Back to Games
                 </button>
             </div>
         );
@@ -81,7 +82,7 @@ export default function Scribble() {
                     style={{ marginTop: "24px", maxWidth: "220px" }}
                     onClick={handleBack}
                 >
-                    ⬅ Back to Games
+                    ← Back to Games
                 </button>
             </div>
         );
@@ -113,7 +114,7 @@ export default function Scribble() {
                     marginBottom: "25px"
                 }}
             >
-                <h1>🎨 Scribble Lobby</h1>
+                <h1>Scribble</h1>
 
                 <button
                     style={{
@@ -128,7 +129,7 @@ export default function Scribble() {
                     }}
                     onClick={handleBack}
                 >
-                    ⬅ Back to Games
+                    ← Back to Games
                 </button>
             </div>
 
@@ -153,7 +154,7 @@ export default function Scribble() {
 
                 {/* SETTINGS */}
                 <div className="settings-card">
-                    <h2>⚙ Game Settings</h2>
+                    <h2>Game settings</h2>
 
                     {isHost ? (
                         <>
@@ -208,20 +209,19 @@ export default function Scribble() {
                                     });
                                 }}
                             >
-                                💾 Save Settings
+                                Save settings
                             </button>
 
                             <button
                                 className="start-btn"
                                 style={{
-                                    marginTop: "12px",
-                                    background: "#16a34a"
+                                    marginTop: "12px"
                                 }}
                                 onClick={() => {
                                     socket.emit("scribble-start", { roomCode });
                                 }}
                             >
-                                ▶ Start Game
+                                Start game
                             </button>
                         </>
                     ) : (

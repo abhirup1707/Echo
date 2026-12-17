@@ -59,3 +59,7 @@
     .rush-keys .wide { font-size:10px; }
     .rush-track { margin:8px 0; }
 }
+.rush .rush-lobby.recap { padding-block:20px 6px; }
+.rush .rush-recap { display:grid; gap:3px; margin-top:14px; }
+.rush .rush-recap .rush-row { margin:0; gap:3px; transform:none; }
+.rush .rush-recap .rush-row b { width:23px; border-radius:5px; transform:none; font-size:12px; }

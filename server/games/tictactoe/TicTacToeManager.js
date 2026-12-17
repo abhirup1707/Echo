@@ -6,8 +6,8 @@ const WIN_LINES = [
     [0, 4, 8], [2, 4, 6]
 ];
 
-function createRoom(roomCode) {
-    rooms[roomCode] = {
+function newGame(roomCode) {
+    return {
         roomCode,
         board: Array(9).fill(null),
         players: [],
@@ -19,6 +19,10 @@ function createRoom(roomCode) {
         scores: { X: 0, O: 0 },
         createdAt: new Date()
     };
+}
+
+function createRoom(roomCode) {
+    rooms[roomCode] = newGame(roomCode);
     return rooms[roomCode];
 }
 
@@ -80,6 +84,7 @@ function resetTTTRoom(room) {
 }
 
 module.exports = {
+    newGame,
     rooms,
     createRoom,
     getRoom,

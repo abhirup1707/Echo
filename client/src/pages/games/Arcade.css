@@ -1,0 +1,121 @@
+.arc-lobby { max-width:510px; margin:2vh auto; }
+.arc-back { padding:0 16px; margin:0 0 18px; }
+.arc-panel, #root .scribble-no-room { text-align:center; padding:clamp(20px,4vw,42px); border:1px solid #ffffff16; border-radius:24px; background:radial-gradient(ellipse at top,var(--ink),transparent 72%),var(--surface); }
+.arc-panel :is(.arc-primary,.arc-secondary) { width:100%; margin-top:12px; min-height:48px; }
+.arc-roster { display:grid; gap:6px; text-align:left; }
+.arc-roster div { display:flex; gap:12px; align-items:center; min-height:54px; border-radius:13px; padding:10px 14px; background:#ffffff08; font-weight:700; overflow-wrap:anywhere; }
+.arc-roster b { color:var(--accent); }
+.arc-roster span { margin-left:auto; color:var(--soft); font-size:13px; }
+#root :is(.scribble-page,.scribble-no-room) { max-width:880px; margin:0 auto; }
+#root .scribble-page { padding:0; }
+#root .scribble-no-room .arc-primary { margin:18px auto 0; padding:12px 22px; }
+#root :is(.scribble-no-room,.scribble-page) h1 { font-size:clamp(22px,3vw,32px); margin:0; letter-spacing:-.8px; }
+#root .scribble-page :is(.settings-card,.scribble-card) { padding:20px; border-radius:20px; border:1px solid #ffffff15; background:var(--surface); }
+#root .scribble-page :is(.scribble-player,select) { background:var(--ink); border-radius:11px; color:#fff; }
+#root .scribble-game-shell { --scribble-panel-bg:var(--surface); --scribble-box-radius:14px; background:var(--bg-main); gap:8px; padding:12px; }
+#root :is(.scribble-header-box,.scribble-chat-box,.scribble-players-strip,.scribble-toolbar,.scribble-choosing-card,.scribble-finished-card) { background:var(--surface); border:1px solid #ffffff18; border-radius:14px; }
+#root .scribble-timer { color:var(--soft); background:var(--ink); }
+#root .scribble-tool-btn { border-radius:9px; }
+#root .scribble-page .start-btn { background:var(--primary-gradient); border-radius:12px; }
+#root .scribble-page .start-btn:first-of-type { background:var(--ink); color:var(--soft); }
+#root .rush-stage { box-shadow:0 14px 42px #08031133; }
+#root .rush .current b { background:color-mix(in srgb,var(--action) 22%,var(--surface)); }
+#root .rush .rush-board b { border-radius:8px; }
+.arc-play { max-width:940px; margin:auto; container-type:inline-size; }
+.arc-play :is(.chess-container,.ludo-container,.ttt-page,.sl-page,.uno-game-container) { padding:0; min-height:0; gap:14px; }
+.arc-play :is(.chess-header,.ludo-header,.ttt-header,.sl-header,.uno-header) { margin:0; border:none; background:none; padding:0; box-shadow:none; backdrop-filter:none; }
+.arc-play :is(.ttt-header,.sl-header) { margin-bottom:16px; }
+.arc-play :is(.ttt-header,.sl-header) h1,.arc-play :is(.chess-title-wrap,.ludo-title-wrap) h2 { font-size:clamp(18px,3cqw,25px); letter-spacing:-.65px; color:white; -webkit-text-fill-color:white; }
+.arc-play :is(.ttt-header,.sl-header,.chess-header,.ludo-header) button { min-height:38px; padding:8px 14px; font-size:13px; white-space:nowrap; border-radius:11px; color:var(--soft); background:#ffffff08; border:1px solid #ffffff18; }
+.arc-play .chess-header .chess-resign-btn { color:#ff9cab; background:#ff80900e; }
+.arc-play :is(.ludo-main-layout,.chess-main-layout,.sl-layout) { display:grid; grid-template-columns:minmax(0,1fr) 250px; align-items:start; gap:18px; }
+.arc-play :is(.ludo-side-panel,.chess-side-panel,.sl-players-list,.sl-dice-area,.ttt-game-area,.uno-my-hand-section,.uno-opponent-card,.chess-player-strip) {
+    background:var(--surface); border:1px solid #ffffff17; box-shadow:none; border-radius:18px; padding:16px; backdrop-filter:none;
+}
+.arc-play :is(.chess-status-badge,.ludo-player-card,.ludo-dice-box,.ttt-player-info,.sl-player-row) { background:#ffffff06; border:1px solid #ffffff0e; box-shadow:none; color:#cbc5de; border-radius:12px; }
+.arc-play :is(.active-turn,.ttt-player-info.active) { border-color:var(--accent); background:var(--ink); color:white; box-shadow:none; }
+.arc-play :is(.ttt-restart-btn,.sl-roll-btn,.ludo-roll-btn,.chess-restart-btn,.sl-play-again-btn,.uno-restart-btn) { background:var(--primary-gradient); box-shadow:none; min-height:44px; border-radius:12px; font-size:15px; letter-spacing:0; text-transform:none; }
+.arc-play :is(.ludo-action-ticker,.uno-action-ticker) { background:var(--ink); color:var(--soft); font-size:14px; padding:9px 12px; border:none; border-radius:12px; }
+.arc-play .ludo-board { width:min(100%,62dvh,560px); height:auto; aspect-ratio:1; margin:auto; border-radius:18px; }
+.arc-play .ludo-board-wrapper { min-width:0; }
+.arc-play .ludo-base-player-tag:empty { display:none; }
+.arc-play .ludo-base-player-tag { font-size:11px; background:#121023eb; border:none; }
+.arc-play .ludo-base-inner { box-shadow:none; }
+.arc-play .ludo-cell-empty { background:transparent; }
+.arc-play .ludo-dice-cube.can-roll { animation:none; }
+.arc-play .chess-board-wrapper { width:min(100%,max(320px,58dvh),550px); margin:auto; gap:7px; }
+.arc-play .chess-board-outer { padding:6px; border:1px solid #ffffff17; background:var(--ink); width:100%; box-shadow:0 10px 26px #05031842; }
+.arc-play .chess-board-grid { width:100%; height:auto; aspect-ratio:1; grid-template-rows:repeat(8,minmax(0,1fr)); grid-template-columns:repeat(8,minmax(0,1fr)); }
+.arc-play .chess-player-strip { width:100%; padding:9px 12px; border-radius:12px; }
+.arc-play .chess-square.light { background:#e1dcf3; color:#483463; }
+.arc-play .chess-square.dark { background:#8870b4; color:#f6f0ff; }
+.arc-play .chess-square.selected { background:#72e4ce!important; }
+.arc-play .chess-square.last-move:not(.selected) { background:#beae76!important; }
+.arc-play .chess-piece-icon { font-size:min(8cqw,4.8dvh,44px); }
+.arc-play .chess-piece-icon.black-piece { color:#20172f; }
+.arc-play .chess-piece-icon.white-piece { filter:drop-shadow(0 1px 1px #1b103a) drop-shadow(0 0 1px #221437); }
+.arc-play .ttt-page { max-width:480px; }
+.arc-play .ttt-game-area { padding:clamp(10px,4cqw,25px); border-radius:24px; }
+.arc-play .ttt-players-bar { gap:10px; margin-bottom:16px; }
+.arc-play .ttt-player-info { min-width:0; flex:1; gap:7px; padding:12px 6px; font-size:13px; }
+.arc-play .ttt-player-info span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; }
+.arc-play .ttt-board { padding:0; background:none; width:min(100%,46dvh); border:none; box-shadow:none; }
+.arc-play .ttt-cell { background:var(--ink); border:1px solid #ffffff14; box-shadow:none; text-shadow:none; font-size:clamp(30px,10cqw,56px); padding:0; border-radius:16px; }
+.arc-play .ttt-cell.win { border-color:#79f1c8; background:#204138; }
+.arc-play :is(.ttt-symbol,.ttt-cell.filled).x { color:#ff99c7; }
+.arc-play :is(.ttt-symbol,.ttt-cell.filled).o { color:#80e8d7; }
+.arc-play .ttt-status { margin-bottom:16px; font-size:15px; padding:7px 16px; border:none; background:none; box-shadow:none; color:var(--soft); }
+.arc-play .sl-board-container { width:min(100%,67dvh,590px); margin:auto; }
+.arc-play .sl-token { width:5.7%; height:5.7%; translate:-50% -50%; font-size:clamp(9px,2cqw,13px); border-width:1.5px; animation:none; box-shadow:0 2px 5px #090318; }
+.arc-play .sl-token-floating-name { display:none; }
+.arc-play .sl-sidebar { width:100%; min-width:0; flex-direction:column; }
+.arc-play .sl-player-row { padding:10px; }
+.arc-play .uno-table { padding:22px 10px; background:radial-gradient(ellipse,var(--ink),var(--surface)); border:1px solid #ffffff14; border-radius:24px; }
+.arc-play .uno-hand-header { gap:10px; flex-wrap:wrap; }
+.arc-play .uno-opponent-card { padding:10px 14px; }
+.arc-play .uno-cards-fan { scrollbar-color:var(--accent) transparent; }
+.arc-play .uno-card-item.playable { box-shadow:0 0 0 2px var(--soft),0 6px 16px #08051466; }
+@container (max-width:705px) {
+    .arc-play :is(.chess-main-layout,.ludo-main-layout,.sl-layout) { grid-template-columns:minmax(0,1fr); gap:12px; }
+    .arc-play .sl-dice-area { order:-1; }
+    .arc-play :is(.sl-dice-area,.ludo-dice-box) { flex-direction:row; justify-content:center; gap:20px; padding:6px 16px; align-items:center; }
+    .arc-play :is(.ludo-dice-cube,.sl-dice) { flex-shrink:0; zoom:.73; margin:0; }
+    .arc-play :is(.ludo-roll-btn,.sl-roll-btn) { width:auto; flex:1; padding:9px; }
+    .arc-play .ludo-side-panel { padding:0; border:none; background:transparent; }
+    .arc-play .chess-side-panel { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; }
+    .arc-play .chess-side-panel h3 { display:none; }
+    .arc-play :is(.chess-header-left,.chess-header-right) { gap:6px; }
+    .arc-play :is(.ttt-header,.sl-header,.chess-header,.ludo-header) button { padding:8px; font-size:12px; }
+    .arc-play .chess-title-wrap span { display:none; }
+    .arc-play .ludo-board { width:min(100%,50dvh); }
+    .arc-play .sl-board-container { width:min(100%,53dvh); }
+    .arc-play .uno-header { gap:8px; flex-wrap:wrap; }
+    .arc-play .uno-table { min-height:0; gap:18px; }
+    .arc-play .uno-my-hand-section { padding:10px; }
+}
+@media(max-width:600px) {
+    #root .scribble-game-shell { padding:5px; gap:4px; }
+    #root .scribble-page :is(.settings-card,.scribble-card) { padding:15px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .arc-play *, .arc-card, .rush * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition:none!important; }
+}
+#game-voice-slot:empty { display:none; }
+#game-voice-slot button { color:var(--soft); }
+@container (max-width:500px) {
+    .arc-play .ttt-player-info { gap:4px; font-size:12px; }
+    .arc-play .ttt-symbol { width:22px; height:24px; font-size:13px; }
+    .arc-play .ttt-score { padding:4px; }
+    .arc-play .ttt-vs { display:none; }
+    .arc-play .uno-game-container { gap:10px; }
+    .arc-play .uno-header-left { flex:1; gap:7px; }
+    .arc-play .uno-header-center { order:3; width:100%; justify-content:center; }
+    .arc-play :is(.uno-back-btn,.uno-call-btn) { padding:9px 12px; font-size:13px; }
+    .arc-play .uno-table { padding:12px; }
+    .arc-play .uno-table>* { zoom:.73; }
+    .arc-play .uno-cards-fan { zoom:.76; }
+    .arc-play .uno-opponents-row { padding:2px; }
+    .arc-play .uno-action-ticker { padding:7px; font-size:12px; }
+    .arc-play .uno-opponent-card { padding:6px 11px; }
+    .arc-play .uno-hand-header { margin-bottom:0; }
+}

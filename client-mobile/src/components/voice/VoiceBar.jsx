@@ -1,4 +1,5 @@
-import { useContext, useState } from "react";
+import { createPortal } from "react-dom";
+import { useContext, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { VoiceContext } from "../../context/VoiceContext";
 import { SessionContext } from "../../context/SessionContext";
@@ -46,6 +47,12 @@ export default function VoiceBar() {
 
   const isGamePage = location.pathname.startsWith("/games");
 
+  const [slot, setSlot] = useState(null);
+  useEffect(() => {
+    setSlot(document.getElementById("game-voice-slot"));
+    if (isGamePage) setIsCollapsed(true);
+  }, [isGamePage, roomCode, location.pathname]);
+
   // If not in a room, don't display
   if (!roomCode) return null;
 
@@ -80,6 +87,9 @@ export default function VoiceBar() {
   const activeSpeakers = members.filter(isUserSpeaking);
 
   // 1. Collapsed Floating Mini Pill Mode
+  if (isGamePage && isCollapsed && slot) {
+    return createPortal(<button onClick={()=>setIsCollapsed(false)} title="Game voice" aria-label="Open game voice"><FaGamepad/></button>, slot);
+  }
   if (isCollapsed) {
     return (
       <aside aria-label="Game Voice Pill" className={`voice-pill-floating ${isGamePage ? "in-game" : ""}`}>

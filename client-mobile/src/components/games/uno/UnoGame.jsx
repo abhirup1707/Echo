@@ -169,7 +169,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
             <div className="uno-header">
                 <div className="uno-header-left">
                     <button className="uno-back-btn" onClick={onLeave} title="Exit to Games">
-                        ⬅ Leave Game
+                        ← Exit
                     </button>
                     <div className="uno-turn-badge">
                         <span className="uno-turn-dot" />
@@ -185,7 +185,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
 
                 <div className="uno-header-center">
                     <div className="uno-active-color-pill" style={{ borderColor: COLOR_MAP[activeColor] || "#fff" }}>
-                        <span>Color:</span>
+
                         <div
                             className="uno-color-dot"
                             style={{ background: COLOR_MAP[activeColor] || "#fff" }}
@@ -203,7 +203,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                 {!isSpectator && (
                     <div className="uno-header-right">
                         <button className="uno-call-btn" onClick={handleCallUno} title="Call UNO when on 1 card!">
-                            🔥 Call UNO!
+                            Call UNO
                         </button>
                     </div>
                 )}
@@ -353,7 +353,7 @@ export default function UnoGame({ roomCode, unoRoom, onLeave }) {
                             Your Hand ({myHand.length} cards)
                             {animationPhase === "dealing" && dealingActivePlayer?.id === myId && " • Receiving cards..."}
                         </span>
-                        {isMyTurn && <span className="uno-hint-text">Choose a card or click the draw pile</span>}
+                        {isMyTurn && <span className="uno-hint-text">Play a card or draw</span>}
                     </div>
 
                     <div className="uno-cards-fan">

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Delete, Trophy, Zap, Timer, Play } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
 import socket from "../../socket";
@@ -9,7 +9,9 @@ const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).p
 const ranks = ["miss", "near", "hit"];
 
 export default function WordRush() {
-    const { roomCode, members } = useContext(SessionContext);
+    const { roomCode: activeRoom, members } = useContext(SessionContext);
+    const [params] = useSearchParams();
+    const roomCode = params.has("solo") ? null : activeRoom;
     const [game, setGame] = useState(null);
     const [seconds, setSeconds] = useState(90);
     const [word, setWord] = useState("");
@@ -107,12 +109,17 @@ export default function WordRush() {
                     </strong>
                 </header>
                 {playing && <div className="rush-track"><div style={{width: left / (game.seconds * 10) + "%"}}/></div>}
-                {!playing ? <div className="rush-lobby">
+                {!playing ? <div className={finished ? "rush-lobby recap" : "rush-lobby"}>
                     <div className="rush-row">{[...(finished ? game.answer : "QUICK")].map((letter,i) =>
                         <b key={i} className={finished ? (game.score ? "hit" : "") : ["hit","near","","","hit"][i]}>{letter}</b>)}</div>
                     <h2>{finished ? (game.score ? "+" + game.score + " points" : "Round over") : "Beat the clock"}</h2>
                     <p>{finished ? "The word was " + game.answer + "." : "Find the five-letter word in six tries."}<br/>
                     {finished ? "You used " + game.guesses.length + " of 6 tries." : "Solve faster to earn up to 1,000 points."}</p>
+                    {finished && game.guesses.length > 0 && <div className="rush-recap" aria-label="Your guesses">
+                        {game.guesses.map(g => <div key={g.word} className="rush-row">
+                            {[...g.word].map((letter,i) => <b key={i} className={g.marks[i]}>{letter}</b>)}
+                        </div>)}
+                    </div>}
                     {game.leader === id ? <>
                         <div className="rush-options" role="group" aria-label="Round length">
                             {[60,90,120].map(n => <button key={n} aria-pressed={seconds === n} onClick={() => setSeconds(n)}>{clock(n)}</button>)}

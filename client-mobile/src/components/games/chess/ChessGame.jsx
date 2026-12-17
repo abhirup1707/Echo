@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import socket from "../../../socket";
+
 import { chessSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
 import "./ChessGame.css";
@@ -15,7 +15,7 @@ const SOLID_PIECES = {
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
-export default function ChessGame({ roomCode, chessRoom, onLeave }) {
+export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
     const myId = socket.id;
     const players = chessRoom.players || [];
     const isSpectator = !players.some(p => p.id === myId) || chessRoom.spectators?.some(s => s.id === myId);
@@ -177,11 +177,11 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
             <div className="chess-header">
                 <div className="chess-header-left">
                     <button className="chess-back-btn" onClick={onLeave}>
-                        ⬅ Exit Game
+                        ← Exit
                     </button>
                     <div className="chess-title-wrap">
-                        <h2>Grandmaster Chess</h2>
-                        <span>Room: {roomCode} • Official FIDE Rules</span>
+                        <h2>Chess</h2>
+                        <span>{roomCode === "Solo" ? "Solo · vs Computer" : "Room " + roomCode}</span>
                     </div>
                 </div>
 
@@ -191,7 +191,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                         onClick={() => setFlipped(!flipped)}
                         title="Flip board orientation"
                     >
-                        🔄 Flip Board
+                        Flip
                     </button>
                     {isPlaying && !isSpectator && (
                         <button
@@ -199,7 +199,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                             onClick={handleResign}
                             title="Resign this match"
                         >
-                            🏳 Resign
+                            Resign
                         </button>
                     )}
                 </div>
@@ -214,7 +214,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                         <div className="chess-player-info">
                             <div className={`chess-color-indicator ${topPlayer?.color === "w" ? "white" : "black"}`} />
                             <span className="chess-player-name">
-                                {topPlayer?.username || "Opponent"} {topPlayer?.id === myId ? "(You)" : ""}
+                                {topPlayer?.username || "Opponent"} {topPlayer?.id === myId && roomCode !== "Solo" ? "(You)" : ""}
                             </span>
                         </div>
                         <div className="chess-captured-tray">
@@ -289,7 +289,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                         <div className="chess-player-info">
                             <div className={`chess-color-indicator ${bottomPlayer?.color === "w" ? "white" : "black"}`} />
                             <span className="chess-player-name">
-                                {bottomPlayer?.username || "Player"} {bottomPlayer?.id === myId ? "(You)" : ""}
+                                {bottomPlayer?.username || "Player"} {bottomPlayer?.id === myId && roomCode !== "Solo" ? "(You)" : ""}
                             </span>
                         </div>
                         <div className="chess-captured-tray">
@@ -305,7 +305,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
 
                 {/* Right / Side Panel */}
                 <div className="chess-side-panel">
-                    <h3>Game Status</h3>
+                    <h3>Match details</h3>
 
                     <div className="chess-status-badge">
                         <span className="chess-status-label">Turn</span>
@@ -323,7 +323,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                     </div>
 
                     <div className="chess-status-badge">
-                        <span className="chess-status-label">{isSpectator ? "Your Role" : "Your Playing Color"}</span>
+                        <span className="chess-status-label">{isSpectator ? "Your Role" : "Your color"}</span>
                         <span className="chess-status-value" style={{ color: isSpectator ? "#c084fc" : undefined }}>
                             {isSpectator
                                 ? "👀 Spectating Live Match"
@@ -357,11 +357,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                         </div>
                     )}
 
-                    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                        <button className="chess-back-btn" onClick={onLeave} style={{ width: "100%" }}>
-                            ⬅ Leave Chess Match
-                        </button>
-                    </div>
+
                 </div>
             </div>
 
@@ -413,7 +409,7 @@ export default function ChessGame({ roomCode, chessRoom, onLeave }) {
                                 🔄 Rematch (Swap Colors)
                             </button>
                             <button className="chess-back-btn" onClick={onLeave}>
-                                ⬅ Back to Games
+                                ← Mini Games to Games
                             </button>
                         </div>
                     </div>

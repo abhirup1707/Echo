@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import socket from "../../../socket";
+
 import { SessionContext } from "../../../context/SessionContext";
 import { ProfileContext } from "../../../context/ProfileContext";
 import { tttSounds } from "../../../utils/gameSounds";
@@ -13,7 +13,7 @@ const WIN_LINES = [
     [0, 4, 8], [2, 4, 6]
 ];
 
-export default function TicTacToeGame({ roomCode, tttRoom }) {
+export default function TicTacToeGame({ socket, roomCode, tttRoom }) {
 
     const navigate = useNavigate();
     const { profile } = useContext(ProfileContext);
@@ -71,7 +71,7 @@ export default function TicTacToeGame({ roomCode, tttRoom }) {
             return `${currentP?.username || tttRoom.currentTurn}'s Turn`;
         }
         if (isMyTurn) return "Your Turn";
-        return "Opponent's Turn";
+        return roomCode === "Solo" ? "Computer is thinking…" : "Opponent’s turn";
     }
 
     function getCellClass(index) {
@@ -99,8 +99,8 @@ export default function TicTacToeGame({ roomCode, tttRoom }) {
             )}
 
             <div className="ttt-header">
-                <h1>⭕ Tic Tac Toe</h1>
-                <button onClick={handleLeave}>⬅ Back</button>
+                <h1>Tic-Tac-Toe</h1>
+                <button onClick={handleLeave}>← Mini Games</button>
             </div>
 
             <div className="ttt-game-area">
@@ -124,19 +124,19 @@ export default function TicTacToeGame({ roomCode, tttRoom }) {
 
                 <div className="ttt-board">
                     {tttRoom.board.map((cell, i) => (
-                        <div
+                        <button type="button" aria-label={"Square " + (i+1) + (cell ? ", " + cell : "")} disabled={!isMyTurn || !!cell}
                             key={i}
                             className={getCellClass(i)}
                             onClick={() => handleMove(i)}
                         >
                             {cell}
-                        </div>
+                        </button>
                     ))}
                 </div>
 
                 {isFinished && (
                     <button className="ttt-restart-btn" onClick={handleRestart}>
-                        🔄 Play Again
+                        Play again
                     </button>
                 )}
 

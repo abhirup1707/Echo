@@ -22,8 +22,8 @@ function createInitialTokens() {
     ];
 }
 
-function createRoom(roomCode) {
-    rooms[roomCode] = {
+function newGame(roomCode) {
+    return {
         roomCode,
         players: [], // { id, username, color, tokens: [] }
         spectators: [], // { id, username }
@@ -36,6 +36,10 @@ function createRoom(roomCode) {
         lastAction: "Waiting for players...",
         createdAt: new Date()
     };
+}
+
+function createRoom(roomCode) {
+    rooms[roomCode] = newGame(roomCode);
     return rooms[roomCode];
 }
 
@@ -265,6 +269,7 @@ function resetLudoGame(room) {
 }
 
 module.exports = {
+    newGame,
     rooms,
     createRoom,
     getRoom,

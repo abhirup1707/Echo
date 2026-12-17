@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import socket from "../../../socket";
+
 import { ludoSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
 import "./LudoGame.css";
@@ -55,7 +55,7 @@ const DICE_PIPS = {
     6: [0, 3, 6, 2, 5, 8]
 };
 
-export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
+export default function LudoGame({ socket, roomCode, ludoRoom, onLeave }) {
     const myId = socket.id;
     const isSpectator = ludoRoom.spectators?.some(s => s.id === myId) || !ludoRoom.players?.some(p => p.id === myId);
     const isMyTurn = !isSpectator && ludoRoom.currentTurn === myId;
@@ -70,14 +70,12 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
     // Always keep a visible dice value (default 1 with large red pip, or last rolled value)
     const [displayDiceValue, setDisplayDiceValue] = useState(ludoRoom.diceValue || 1);
     const [isRolling, setIsRolling] = useState(false);
-    const prevDiceValueRef = useRef(ludoRoom.diceValue);
+
     const rollIntervalRef = useRef(null);
 
     // Watch for server diceValue changes (for our roll or opponent's roll)
     useEffect(() => {
-        if (ludoRoom.diceValue !== null && ludoRoom.diceValue !== prevDiceValueRef.current) {
-            prevDiceValueRef.current = ludoRoom.diceValue;
-
+        if (ludoRoom.diceValue !== null) {
             setIsRolling(true);
             if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
 
@@ -97,8 +95,8 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                 if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
                 clearTimeout(timeout);
             };
-        } else if (ludoRoom.diceValue !== null) {
-            setDisplayDiceValue(ludoRoom.diceValue);
+        } else {
+            setIsRolling(false);
         }
     }, [ludoRoom.diceValue]);
 
@@ -129,19 +127,12 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
         if (!canRoll || isRolling) return;
 
         ludoSounds.diceRoll();
-        // Start optimistic rolling animation on click immediately
-        setIsRolling(true);
-        if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
-        rollIntervalRef.current = setInterval(() => {
-            setDisplayDiceValue(Math.floor(Math.random() * 6) + 1);
-        }, 55);
-
         socket.emit("ludo-roll", { roomCode });
     }
 
     function handleTokenClick(token, player) {
         if (player.id !== myId || !isMyTurn) return;
-        if (!ludoRoom.diceRolled) return;
+        if (isRolling || !ludoRoom.diceRolled) return;
         if (!legalMoves.includes(token.id)) return;
 
         ludoSounds.tokenStep();
@@ -234,17 +225,17 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
             {/* Header */}
             <div className="ludo-header">
                 <button className="ludo-back-btn" onClick={onLeave}>
-                    ⬅ Exit Game
+                    ← Exit
                 </button>
                 <div className="ludo-title-wrap">
-                    <h2>Royal Ludo Arena</h2>
-                    <span>Room: {roomCode} • Official Track Rules (2 - 4 Players)</span>
+                    <h2>Ludo</h2>
+                    <span>{roomCode === "Solo" ? "Solo · vs Computer" : "Room " + roomCode}</span>
                 </div>
             </div>
 
             {/* Action Ticker */}
             <div className="ludo-action-ticker">
-                {ludoRoom.lastAction || "Welcome to Ludo!"}
+                {roomCode === "Solo" && canRoll ? "Your turn · Roll the dice" : ludoRoom.lastAction}
             </div>
 
             {/* Main Layout */}
@@ -255,7 +246,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         {/* Red Yard Base (Top-Left 6x6) */}
                         <div className="ludo-base red">
                             <div className="ludo-base-player-tag">
-                                🔴 {redPlayer ? redPlayer.username : "Empty"}
+                                {redPlayer?.username}
                             </div>
                             <div className="ludo-base-inner">
                                 {[0, 1, 2, 3].map(tid => {
@@ -283,7 +274,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         {/* Green Yard Base (Top-Right 6x6) */}
                         <div className="ludo-base green">
                             <div className="ludo-base-player-tag">
-                                🟢 {greenPlayer ? greenPlayer.username : "Empty"}
+                                {greenPlayer?.username}
                             </div>
                             <div className="ludo-base-inner">
                                 {[0, 1, 2, 3].map(tid => {
@@ -311,7 +302,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         {/* Yellow Yard Base (Bottom-Right 6x6) */}
                         <div className="ludo-base yellow">
                             <div className="ludo-base-player-tag">
-                                🟡 {yellowPlayer ? yellowPlayer.username : "Empty"}
+                                {yellowPlayer?.username}
                             </div>
                             <div className="ludo-base-inner">
                                 {[0, 1, 2, 3].map(tid => {
@@ -339,7 +330,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         {/* Blue Yard Base (Bottom-Left 6x6) */}
                         <div className="ludo-base blue">
                             <div className="ludo-base-player-tag">
-                                🔵 {bluePlayer ? bluePlayer.username : "Empty"}
+                                {bluePlayer?.username}
                             </div>
                             <div className="ludo-base-inner">
                                 {[0, 1, 2, 3].map(tid => {
@@ -446,11 +437,11 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                             onClick={handleRoll}
                         >
                             {isRolling
-                                ? "🎲 ROLLING..."
+                                ? "Rolling…"
                                 : canRoll
-                                ? "🎲 ROLL DICE"
+                                ? "Roll dice"
                                 : isMyTurn
-                                ? "👉 Move a Glowing Token"
+                                ? legalMoves.length ? "Choose a token" : "No moves"
                                 : isSpectator
                                 ? `🎲 ${ludoRoom.currentTurnUsername || "Player"}'s Turn to Roll`
                                 : `Waiting for ${ludoRoom.currentTurnUsername || "Opponent"}...`}
@@ -473,7 +464,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                                         <div className={`ludo-color-badge ${p.color}`} />
                                         <div>
                                             <div style={{ fontWeight: 700, fontSize: 14 }}>
-                                                {p.username} {p.id === myId ? "(You)" : ""}
+                                                {p.username} {p.id === myId && roomCode !== "Solo" ? "(You)" : ""}
                                             </div>
                                             <div className="ludo-player-tokens-count">
                                                 🏁 {finishedCount} / 4 Home
@@ -482,7 +473,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                                     </div>
                                     {isTheirTurn && (
                                         <span style={{ fontSize: 12, color: "#10b981", fontWeight: 700 }}>
-                                            Rolling...
+                                            Active
                                         </span>
                                     )}
                                 </div>
@@ -490,9 +481,7 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         })}
                     </div>
 
-                    <button className="ludo-back-btn" onClick={onLeave} style={{ marginTop: "auto" }}>
-                        ⬅ Leave Ludo Arena
-                    </button>
+
                 </div>
             </div>
 
@@ -509,10 +498,10 @@ export default function LudoGame({ roomCode, ludoRoom, onLeave }) {
                         </p>
                         <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
                             <button className="ludo-roll-btn" onClick={handleRestart} style={{ width: "auto" }}>
-                                🔄 Play Again
+                                Play again
                             </button>
                             <button className="ludo-back-btn" onClick={onLeave}>
-                                ⬅ Back to Games
+                                ← Mini Games to Games
                             </button>
                         </div>
                     </div>

@@ -1,21 +1,13 @@
 import { useContext, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import socket from "../../../socket";
+
 import { ProfileContext } from "../../../context/ProfileContext";
 import SpectatorBanner from "../SpectatorBanner";
 import "./SnakeLadderGame.css";
 
-function getCellCenter(num) {
-    const rowFromBottom = Math.floor((num - 1) / 10);
-    const posInRow = (num - 1) % 10;
-    const x = rowFromBottom % 2 === 0
-        ? posInRow * 10 + 5
-        : (9 - posInRow) * 10 + 5;
-    const y = (9 - rowFromBottom) * 10 + 5;
-    return { x, y };
-}
+import TrailBoard, { center } from "./TrailBoard";
 
-export default function SnakeLadderGame({ roomCode, slRoom }) {
+export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
 
     const navigate = useNavigate();
     const players = slRoom.players || [];
@@ -33,7 +25,10 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
     const lastDiceId = slRoom.dice ? slRoom.dice.id : 0;
 
     useEffect(() => {
-        if (!slRoom.dice || !slRoom.lastMove) return;
+        if (!slRoom.dice || !slRoom.lastMove) {
+            setRollValue(null); setAnimPos(null); setRolling(false); setEffectFlash(null);
+            return;
+        }
 
         const move = slRoom.lastMove;
         setAnimPos(move.from);
@@ -45,7 +40,7 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
         const rollInterval = setInterval(() => {
             setRollValue(Math.floor(Math.random() * 6) + 1);
             count++;
-            if (count >= 12) {
+            if (count >= 6) {
                 clearInterval(rollInterval);
                 setRollValue(slRoom.dice.value);
                 setRolling(false);
@@ -74,18 +69,18 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
             if (step >= steps) {
                 clearInterval(interval);
                 if (move.effect) {
-                    setTimeout(() => {
+                    animRef.current = setTimeout(() => {
                         setEffectFlash(move.effect);
-                        setTimeout(() => {
+                        animRef.current = setTimeout(() => {
                             setEffectFlash(null);
                             setAnimPos(null);
-                        }, 1200);
-                    }, 250);
+                        }, 380);
+                    }, 110);
                 } else {
-                    setTimeout(() => setAnimPos(null), 200);
+                    animRef.current = setTimeout(() => setAnimPos(null), 200);
                 }
             }
-        }, 200);
+        }, 85);
         animRef.current = interval;
     }
 
@@ -101,15 +96,14 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
     }
 
     function getPlayerPosition(player) {
-        if (animPos !== null && player.id === slRoom.lastMove?.playerId) return animPos;
-        if (effectFlash && player.id === slRoom.lastMove?.playerId) return effectFlash.to;
+        if (animPos !== null && player.id === slRoom.lastMove?.playerId) return effectFlash?.to ?? animPos;
         return player.position;
     }
 
     const playerPositions = {};
     players.forEach(p => {
         const pos = getPlayerPosition(p);
-        if (pos <= 0) return;
+
         if (!playerPositions[pos]) playerPositions[pos] = [];
         playerPositions[pos].push(p);
     });
@@ -125,13 +119,13 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
             )}
 
             <div className="sl-header">
-                <h1>🐍 {slRoom.mapName || "Snake & Ladder"}</h1>
-                <button onClick={handleLeave}>⬅ Back</button>
+                <h1>Snakes &amp; Ladders</h1>
+                <button onClick={handleLeave}>← Mini Games</button>
             </div>
 
             <div className="sl-layout">
                 <div className="sl-board-container">
-                    <img src="/map1.png" alt="Board" className="sl-board-img" />
+                    <TrailBoard snakes={slRoom.snakes} ladders={slRoom.ladders}/>
 
 
 
@@ -141,23 +135,10 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
                             background: p.color,
                             "--token-glow": p.color,
                         };
-                        if (pos <= 0) {
-                            const startC = getCellCenter(1);
-                            return (
-                                <div
-                                    key={p.id}
-                                    className="sl-token"
-                                    style={{ ...glowStyle, left: `${startC.x - 2}%`, top: `${startC.y - 5}%` }}
-                                    title={`${p.username} (Start)`}
-                                >
-                                    {p.username.charAt(0).toUpperCase()}
-                                    <span className="sl-token-floating-name">{p.username}</span>
-                                </div>
-                            );
-                        }
-                        const c = getCellCenter(pos);
-                        const tokensHere = (playerPositions[pos] || []).filter(tp => tp.id !== p.id);
-                        const offset = tokensHere.findIndex(tp => tp.id === p.id);
+                        const c = center(Math.max(1, pos));
+                        const group = playerPositions[pos];
+                        const spot = group.findIndex(tp => tp.id === p.id);
+                        const offset = (spot % 2 - .5) * (group.length > 1 ? 4 : 0);
                         const isThisTurn = idx === slRoom.currentTurn;
                         return (
                             <div
@@ -165,8 +146,8 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
                                 className={`sl-token${isThisTurn ? " sl-token-active" : ""}`}
                                 style={{
                                     ...glowStyle,
-                                    left: `${c.x - 2 + (offset >= 0 ? (offset + 1) * 1.5 : 0)}%`,
-                                    top: `${c.y - 5}%`,
+                                    left: (c.x + offset) + "%",
+                                    top: (c.y + (group.length > 2 ? Math.floor(spot/2)*3-3 : 1)) + "%",
                                 }}
                                 title={`${p.username} (Square ${pos})`}
                             >
@@ -179,7 +160,7 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
 
                 <div className="sl-sidebar">
                     <div className="sl-players-list">
-                        <h3>Players ({slRoom.players.length}/6)</h3>
+                        <h3>Positions</h3>
                         {slRoom.players.map((p, i) => {
                             const pos = getPlayerPosition(p);
                             const isTheirTurn = i === slRoom.currentTurn && !isFinished;
@@ -191,7 +172,7 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
                                     <div className="sl-player-color" style={{ background: p.color }} />
                                     <span className="sl-player-name">{p.username}</span>
                                     <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8", fontWeight: 600 }}>
-                                        Sq {pos > 0 ? pos : "Start"}
+                                        {pos > 0 ? "Square " + pos : "Start"}
                                     </span>
                                     {isTheirTurn && <span className="sl-turn-badge">🎲</span>}
                                 </div>
@@ -222,7 +203,7 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
                                     className="sl-play-again-btn"
                                     onClick={() => socket.emit("sl-play-again", { roomCode })}
                                 >
-                                    🔄 Play Again
+                                    Play again
                                 </button>
                             </div>
                         ) : (
@@ -237,10 +218,10 @@ export default function SnakeLadderGame({ roomCode, slRoom }) {
                                 {!isSpectator ? (
                                     <button
                                         className="sl-roll-btn"
-                                        disabled={!isMyTurn || rolling}
+                                        disabled={!isMyTurn || rolling || animPos !== null}
                                         onClick={handleRoll}
                                     >
-                                        {rolling ? "Rolling..." : isMyTurn ? "🎲 Roll" : "Waiting..."}
+                                        {rolling ? "Rolling..." : animPos !== null ? "Moving…" : isMyTurn ? "Roll dice" : roomCode === "Solo" ? "Computer’s turn" : "Waiting…"}
                                     </button>
                                 ) : (
                                     <div style={{ color: "#c084fc", fontSize: 13, marginTop: 8, textAlign: "center", fontWeight: 700 }}>

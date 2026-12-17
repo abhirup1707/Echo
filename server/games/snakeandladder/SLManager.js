@@ -11,8 +11,8 @@ const PLAYER_COLORS = [
 
 const rooms = {};
 
-function createRoom(roomCode) {
-    rooms[roomCode] = {
+function newGame(roomCode) {
+    return {
         roomCode,
         players: [],
         spectators: [],
@@ -25,6 +25,10 @@ function createRoom(roomCode) {
         winner: null,
         createdAt: new Date()
     };
+}
+
+function createRoom(roomCode) {
+    rooms[roomCode] = newGame(roomCode);
     return rooms[roomCode];
 }
 
@@ -93,6 +97,7 @@ function resetSLGame(room) {
 }
 
 module.exports = {
+    newGame,
     PLAYER_COLORS,
     MAPS,
     rooms,

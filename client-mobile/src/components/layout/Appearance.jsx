@@ -113,6 +113,7 @@ export function ActivityDock() {
             <span>{currentSong.title}</span>
             <i className={isPlaying ? "dock-wave moving" : "dock-wave"} aria-hidden="true"><b/><b/><b/><b/></i>{isPlaying?<Pause/>:<Play/>}
         </button>}
+        {roomCode && <div id="game-voice-slot"/>}
         {roomCode && <button onClick={()=>navigate("/room")} className={hasUnreadChat?"dock-unread":""} aria-label={"Room "+roomCode}>
             <Users/><span>{roomCode}</span>
         </button>}
