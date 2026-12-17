@@ -1,3 +1,4 @@
+import { ThemePicker } from "../components/layout/Appearance";
 import { ArrowRight, Camera, Gamepad2, Headphones, Play, UserRound } from "lucide-react";
 import { useContext, useState, useMemo } from "react";
 import { ProfileContext } from "../context/ProfileContext";
@@ -47,6 +48,7 @@ function Welcome() {
 
     return (
         <div className="welcome-container">
+            <ThemePicker/>
             <section className="welcome-scene">
                 <div className="welcome-brand"><img src="/favicon.svg" width="40" height="40" alt="" />Echo</div>
                 <div className="welcome-caption">

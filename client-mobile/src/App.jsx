@@ -1,3 +1,4 @@
+import { Skeletons } from "./components/layout/Appearance";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import "./App.css";
@@ -27,6 +28,7 @@ import MiniGames from "./pages/MiniGames";
 import Playlist from "./pages/Playlist";
 
 const MovieHall = lazy(() => import("./pages/MovieHall"));
+const WordRush = lazy(() => import("./pages/games/WordRush"));
 const Scribble = lazy(() => import("./pages/games/Scribble"));
 const TicTacToe = lazy(() => import("./pages/games/TicTacToe"));
 const SnakeLadder = lazy(() => import("./pages/games/SnakeLadder"));
@@ -59,7 +61,7 @@ function App() {
               <BraveInstallBanner />
               <CinemaSummonNavigator />
               <CinemaFloatingVideoGuard />
-              <Suspense fallback={<div role="status">Loading…</div>}>
+              <Suspense fallback={<Skeletons/>}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/search" element={<Search />} />
@@ -72,6 +74,7 @@ function App() {
                 <Route path="/join/:roomCode" element={<JoinRoom />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/games" element={<MiniGames />} />
+                <Route path="/games/word-rush" element={<WordRush />} />
                 <Route path="/games/scribble" element={<Scribble />} />
                 <Route path="/games/tictactoe" element={<TicTacToe />} />
                 <Route path="/games/snakeandladder" element={<SnakeLadder />} />

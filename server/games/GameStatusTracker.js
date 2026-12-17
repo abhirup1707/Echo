@@ -1,3 +1,4 @@
+const rush = require("./WordRush");
 const { getRoom: getChessRoom } = require("./chess/ChessManager");
 const { getRoom: getLudoRoom } = require("./ludo/LudoManager");
 const { getRoom: getUnoRoom } = require("./uno/UnoManager");
@@ -12,6 +13,8 @@ const { getSession, getPublicMembers } = require("../rooms/SessionManager");
  */
 function getMemberActiveGame(roomCode, socketId, username) {
     if (!roomCode) return null;
+
+    if (rush.active(roomCode)?.has(socketId)) return "wordrush";
 
     // Chess
     const chess = getChessRoom(roomCode);
@@ -74,13 +77,14 @@ function getMinigamesStatus(roomCode) {
     if (!roomCode) {
         return {
             roomCode: "",
-            counts: { scribble: 0, uno: 0, tictactoe: 0, ludo: 0, chess: 0, snakeandladder: 0 }
+            counts: { wordrush: 0, scribble: 0, uno: 0, tictactoe: 0, ludo: 0, chess: 0, snakeandladder: 0 }
         };
     }
 
     return {
         roomCode,
         counts: {
+            wordrush: rush.active(roomCode)?.size || 0,
             scribble: getScribbleRoom(roomCode)?.players?.length || 0,
             uno: getUnoRoom(roomCode)?.players?.length || 0,
             tictactoe: getTTTRoom(roomCode)?.players?.length || 0,

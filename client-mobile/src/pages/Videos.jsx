@@ -1,4 +1,6 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import useMediaSearch from "../hooks/useMediaSearch";
+import { Skeletons } from "../components/layout/Appearance";
+import { useContext, useRef, useState } from "react";
 import { searchVideos } from "../services/youtube";
 import { SessionContext } from "../context/SessionContext";
 import VideoCard from "../components/video/VideoCard";
@@ -32,21 +34,7 @@ const [uploading, setUploading] = useState(false);
 
 const [uploadStatus, setUploadStatus] = useState("");
 
-    async function loadVideos() {
-
-        if (query.trim() === "") {
-
-            setVideos([]);
-
-            return;
-
-        }
-
-        const result = await searchVideos(query);
-
-        setVideos(result);
-
-    }
+    const loading = useMediaSearch(query, searchVideos, setVideos);
 
 async function uploadMovie(file) {
 
@@ -162,13 +150,7 @@ async function uploadMovie(file) {
 
 }
 
-    useEffect(() => {
 
-        const timer = setTimeout(loadVideos, 500);
-
-        return () => clearTimeout(timer);
-
-    }, [query]);
 
     return (
         <div className="videos-page">
@@ -198,7 +180,8 @@ async function uploadMovie(file) {
                 )}
             </div>
 
-            <div className="video-grid">
+            {!loading && query.trim() && videos.length === 0 && <p className="search-empty" role="status">No results found. Try another search.</p>}
+            {loading ? <Skeletons/> : <div className="video-grid">
 
                 {
 
@@ -226,7 +209,7 @@ async function uploadMovie(file) {
 
                 }
 
-            </div>
+            </div>}
 
             <div className="upload-section">
 

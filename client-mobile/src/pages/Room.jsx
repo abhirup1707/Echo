@@ -28,6 +28,7 @@ const GAME_EMOJIS = {
   ludo: "🎲",
   uno: "🎴",
   tictactoe: "⭕",
+  wordrush: "⚡",
   snakeandladder: "🐍",
   scribble: "🎨"
 };
@@ -37,6 +38,7 @@ const GAME_NAMES = {
   ludo: "Ludo",
   uno: "UNO",
   tictactoe: "Tic Tac Toe",
+  wordrush: "Word Rush",
   snakeandladder: "Snake & Ladder",
   scribble: "Scribble"
 };

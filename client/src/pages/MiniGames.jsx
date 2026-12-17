@@ -9,7 +9,7 @@ export default function MiniGames() {
     const navigate = useNavigate();
     const { roomCode } = useContext(SessionContext);
     const [counts, setCounts] = useState({
-        scribble: 0,
+        wordrush: 0, scribble: 0,
         uno: 0,
         tictactoe: 0,
         ludo: 0,
@@ -28,7 +28,7 @@ export default function MiniGames() {
     useEffect(() => {
         if (!roomCode) {
             setCounts({
-                scribble: 0,
+                wordrush: 0, scribble: 0,
                 uno: 0,
                 tictactoe: 0,
                 ludo: 0,
@@ -77,6 +77,13 @@ export default function MiniGames() {
             </div>
 
             <div className="games-grid">
+                <GameCard
+                    title="⚡ Word Rush"
+                    description="Solve a five-letter word against the clock. Play solo or race friends."
+                    players={counts.wordrush}
+                    maxPlayers="20"
+                    onClick={() => navigate("/games/word-rush")}
+                />
                 <GameCard
                     title="🎨 Scribble"
                     description="Draw and guess with your friends."

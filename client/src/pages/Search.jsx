@@ -1,4 +1,6 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import useMediaSearch from "../hooks/useMediaSearch";
+import { Skeletons } from "../components/layout/Appearance";
+import { useState, useEffect, useContext } from "react";
 import { searchSongs } from "../services/youtube";
 import { SessionContext } from "../context/SessionContext";
 import { ProfileContext } from "../context/ProfileContext";
@@ -25,7 +27,7 @@ function Search() {
     const [query, setQuery] = useState(() => cached?.query || "");
     const [songs, setSongs] = useState(() => cached?.songs || []);
 
-    const isInitialMountRef = useRef(true);
+
 
     // Persist search state across navigation
     useEffect(() => {
@@ -35,27 +37,7 @@ function Search() {
         } catch (e) {}
     }, [query, songs]);
 
-    // Manual search handler
-    async function handleSearch(searchQuery = query) {
-        if (!searchQuery.trim()) {
-            setSongs([]);
-            return;
-        }
-        const results = await searchSongs(searchQuery);
-        setSongs(results);
-    }
-
-    useEffect(() => {
-        if (isInitialMountRef.current) {
-            isInitialMountRef.current = false;
-            if (songs.length > 0) return;
-        }
-
-        const timer = setTimeout(() => {
-            handleSearch();
-        }, 500);
-        return () => clearTimeout(timer);
-    }, [query]);
+    const loading = useMediaSearch(query, searchSongs, setSongs);
 
     function handlePlayTrack(songObj) {
         try {
@@ -84,7 +66,7 @@ function Search() {
             <div className="search-header-container">
                 <h1 className="search-title">Music Search</h1>
                 <p className="search-subtitle">
-                    Search millions of songs. Playing any song automatically queues related tracks continuously with no interruption!
+                    Choose a song and Echo will queue similar tracks.
                 </p>
             </div>
 
@@ -115,7 +97,7 @@ function Search() {
 
             {!query.trim() && songs.length === 0 && (
                 <div className="search-suggestions">
-                    <span className="search-suggestion-label">🔥 Trending searches:</span>
+                    <span className="search-suggestion-label">Try a favorite</span>
                     <div className="search-suggestions-chips">
                         {standardSuggestions.map((s, i) => (
                             <button
@@ -129,12 +111,13 @@ function Search() {
                         ))}
                     </div>
                     <p className="search-hint-text">
-                        Tip: Click any track to start playing and build an instant smart queue
+                        Select a title to search for it.
                     </p>
                 </div>
             )}
 
-            <div className="results-grid">
+            {!loading && query.trim() && songs.length === 0 && <p className="search-empty" role="status">No results found. Try another search.</p>}
+            {loading ? <Skeletons/> : <div className="results-grid">
                 {songs.map((song) => (
                     <SongCard
                         key={song.id.videoId}
@@ -148,7 +131,7 @@ function Search() {
                         onQueue={(s) => addToQueue(s, profile?.username || "You")}
                     />
                 ))}
-            </div>
+            </div>}
         </div>
     );
 }

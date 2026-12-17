@@ -564,6 +564,7 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
     }
 
     // Cinema cleanup for kicked member
+    require("../games/WordRush").leave(io, roomCode, targetMember.id);
     removeCinemaParticipant(roomCode, targetMember.id, targetMember.username);
     const kickCinemaState = getPublicCinemaState(roomCode);
     if (kickCinemaState) {
@@ -757,6 +758,7 @@ socket.on("leave-session", ({ roomCode }) => {
     }
 
     // Cinema cleanup on explicit leave
+    require("../games/WordRush").leave(io, roomCode, socket.id);
     removeCinemaParticipant(roomCode, socket.id, socket.username);
     const leaveCinemaState = getPublicCinemaState(roomCode);
     if (leaveCinemaState) {

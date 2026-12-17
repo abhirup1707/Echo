@@ -63,6 +63,7 @@ io.on("connection", (socket) => {
     registerLudoEvents(io, socket);
 
     registerCinemaEvents(io, socket);
+    require("./games/WordRush").register(io, socket);
 
 });
 

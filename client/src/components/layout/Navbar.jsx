@@ -1,3 +1,5 @@
+import { ActivityDock, ThemePicker } from "./Appearance";
+import { Search } from "lucide-react";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProfileContext } from "../../context/ProfileContext";
@@ -9,9 +11,8 @@ import "./Navbar.css";
 function Navbar() {
   const navigate = useNavigate();
   const { profile } = useContext(ProfileContext);
-  const { roomCode, hasUnreadChat } = useContext(SessionContext);
+  const { roomCode } = useContext(SessionContext);
   const { activeStream } = useContext(StreamContext);
-  const initial = profile.username ? profile.username.charAt(0).toUpperCase() : "?";
 
   return (
     <div className="navbar">
@@ -23,7 +24,10 @@ function Navbar() {
         <img src="/favicon.svg" alt="" width="36" height="36" /> Echo
       </div>
 
+      <button className="nav-find" onClick={()=>navigate("/search")}><Search size={18}/> Search music</button>
+      <ActivityDock/>
       <div className="nav-right">
+        <ThemePicker/>
         {roomCode && activeStream && (
           <div
             className="nav-stream-pill"
@@ -35,17 +39,6 @@ function Navbar() {
           </div>
         )}
 
-        {roomCode && (
-          <div
-            className="nav-room-pill"
-            onClick={() => navigate("/room")}
-            title="Current Echo Room Session"
-          >
-            <span className="nav-room-dot" />
-            <span>Room: {roomCode}</span>
-            {hasUnreadChat && <span className="nav-unread-dot" title="New message in room chat" />}
-          </div>
-        )}
 
         <div
           className="profile-nav-btn"

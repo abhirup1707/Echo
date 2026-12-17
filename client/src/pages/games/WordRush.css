@@ -1,0 +1,61 @@
+.rush { max-width: 890px; margin: auto; position: relative; color: white; --line: 1px solid #ffffff18; }
+.rush a, .rush-value, .rush h1, .rush h3, .rush header strong, .rush button { display: inline-flex; align-items: center; gap: 8px; }
+.rush a, .rush-value { color: var(--soft); text-decoration: none; font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+.rush-value { position: absolute; top: 0; right: 0; font-variant-numeric: tabular-nums; }
+.rush-layout { display: grid; grid-template-columns: minmax(0,1fr) 255px; gap: 18px; align-items: start; }
+.rush-stage, .rush aside { background: var(--surface); padding: 22px; border: var(--line); border-radius: 24px; }
+.rush-stage { text-align: center; background: radial-gradient(ellipse at 50% 0%,var(--ink),transparent 68%),var(--surface); }
+.rush header, .rush-player { display:flex; align-items:center; justify-content:space-between; }
+.rush h1 { font-size: 23px; margin:0; letter-spacing: -.8px; }
+.rush svg, .rush-player strong { color: var(--accent); }
+.rush header strong { font-variant-numeric:tabular-nums; background:var(--bg-main); border-radius:12px; padding:8px 12px; }
+.rush .urgent { color: #ff909f; }
+.rush-track { margin: 12px 0; background: var(--bg-main); }
+.rush-track div { height:3px; background:var(--accent); }
+.rush-lobby { padding: 55px 0 30px; max-width: 340px; margin:auto; }
+.rush-row, .rush-options, .rush-keys div { display:flex; justify-content:center; gap:6px; }
+.rush-row b, .rush-hints b { display:grid; place-items:center; background:var(--ink); border:var(--line); border-radius:10px; aspect-ratio:1; width: min(16%,54px); font-size:24px; }
+.rush-lobby .rush-row { margin-bottom:28px; transform: rotate(-4deg); }
+.rush-lobby .rush-row b:nth-child(even) { transform: translateY(-7px); }
+.rush h2 { margin:0; font-size:28px; letter-spacing:-1px; }
+.rush p { color: #c8c4d8; line-height:1.6; margin:10px 0 0; font-size:14px; }
+.rush button { border:var(--line); border-radius:12px; justify-content:center; background:var(--ink); color:white; font:inherit; font-weight:700; cursor:pointer; min-height:46px; padding:0; touch-action: manipulation; }
+.rush button:hover { filter:brightness(1.22); }
+.rush button:active { transform:scale(.96); }
+.rush-options { margin:28px 0 12px; }
+.rush-options button { flex:1; }
+.rush button[aria-pressed=true], .rush .current b { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.rush .rush-start { width:100%; background:var(--primary-gradient); min-height:50px; }
+.rush .rush-start svg { color:white; }
+.rush-board, .rush-keys { display:grid; gap:5px; }
+.rush-board b { width:min(13vw,clamp(32px,5.8dvh,56px)); font-size:clamp(17px,3.1dvh,26px); }
+.rush-message { font-size:14px; color:var(--soft); margin:10px auto; }
+.rush-keys div { gap:4px; }
+.rush-keys button { flex:1; min-width:0; max-width:9.3%; min-height:clamp(37px,5.5dvh,50px); font-size:14px; border-radius:7px; background:#ffffff21; }
+.rush-keys .wide { flex:1.65; max-width:none; background:var(--action); font-size:11px; }
+.rush-keys svg { color:white; }
+.rush .hit { background:#68e0c0; color:#092824; }
+.rush .near { background:#ffcb79; color:#392408; }
+.rush .miss { background:#100f18; color:#ada9be; }
+.rush h3 { font-size:16px; margin:0 0 15px; }
+.rush-player { font-size:14px; padding:10px 0; border-bottom:var(--line); }
+.rush-player span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rush-player strong { flex-shrink:0; }
+.rush-player + h3 { margin-top:24px; }
+.rush-hints { display:grid; grid-template-columns:28px 1fr; align-items:center; gap:8px; font-size:14px; }
+.rush-hints b { width:28px; font-size:14px; border-radius:7px; }
+.rush aside p { font-size:13px; margin-top:18px; }
+@media(max-width:1050px) {
+    .rush-layout { grid-template-columns:minmax(0,1fr); }
+    .rush { max-width:560px; }
+}
+@media(max-width:600px) {
+    .rush-stage { padding:12px 6px; border-radius:18px; }
+    .rush header { padding:0 7px; }
+    .rush h1 { font-size:19px; }
+    .rush-lobby { padding:40px 10px 20px; }
+    .rush-keys div { gap:3px; }
+    .rush-keys button { font-size:13px; }
+    .rush-keys .wide { font-size:10px; }
+    .rush-track { margin:8px 0; }
+}

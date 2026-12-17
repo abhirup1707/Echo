@@ -1,4 +1,4 @@
-import { Sparkles, MonitorPlay, Clapperboard, Gamepad2, Plus, Headphones, Search } from "lucide-react";
+import { Sparkles, MonitorPlay, Clapperboard, Gamepad2, Plus, Headphones, Search, ArrowUpRight, Users, AudioLines } from "lucide-react";
 import "./Home.css";
 import { SessionContext } from "../context/SessionContext";
 import { ProfileContext } from "../context/ProfileContext";
@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 function Home() {
 
-    const { addToQueue, sendSong, clearQueue } = useContext(SessionContext);
+    const { roomCode, addToQueue, sendSong, clearQueue } = useContext(SessionContext);
     const { profile } = useContext(ProfileContext);
     const { recentSongs, playSong } = useContext(MusicContext);
 
@@ -78,35 +78,25 @@ function Home() {
             {/* ── HERO BANNER ── */}
             <div className="home-hero-banner">
                 <div className="home-hero-content">
-                    <div className="home-hero-badge">
-                        <span className="badge-pulse-dot" />
-                        <span>ECHO HOME</span>
-                    </div>
-                    <h1 className="home-title">
-                        {greeting}, <span className="home-username">{profile.username || "Friend"}</span>
-                    </h1>
-                    <p className="home-hero-subtitle">
-                        Listen, watch, and play with friends.
-                    </p>
-                    <div className="home-quick-actions">
-                        <button className="home-quick-btn dj-btn" onClick={() => navigate("/dj")}>
-                            <Sparkles size={18} /> AI DJ Studio
-                        </button>
-                        <button className="home-quick-btn video-btn" onClick={() => navigate("/videos")}>
-                            <MonitorPlay size={18} /> Watch Together
-                        </button>
-                        <button className="home-quick-btn cinema-btn" onClick={() => navigate("/movie-hall")}>
-                            <Clapperboard size={18} /> Movie Hall 3D
-                        </button>
-                        <button className="home-quick-btn games-btn" onClick={() => navigate("/games")}>
-                            <Gamepad2 size={18} /> Mini Games
-                        </button>
-                        <button className="home-quick-btn add-btn" onClick={() => setShowModal(true)}>
-                            <Plus size={18} /> New Playlist
-                        </button>
-                    </div>
+                    <div className="home-hero-badge"><AudioLines size={19}/> ECHO SOCIAL</div>
+                    <h1 className="home-title">{greeting}, <span className="home-username">{profile.username || "Friend"}</span></h1>
+                    <p className="home-hero-subtitle">Listen, watch, and play with friends.</p>
+                    <button className="hero-room" onClick={()=>navigate("/room")}><Users size={18}/>{roomCode ? "Back to room" : "Start or join a room"}<ArrowUpRight size={17}/></button>
                 </div>
             </div>
+
+            <nav className="echo-shortcuts" aria-label="Explore Echo">
+                {[
+                    ["/dj", Sparkles, "AI DJ", "Personal mixes", "mix"],
+                    ["/videos", MonitorPlay, "Watch together", "Videos", "watch"],
+                    ["/movie-hall", Clapperboard, "Movie Hall", "3D cinema", "cinema"],
+                    ["/games", Gamepad2, "Mini games", "Multiplayer", "play"]
+                ].map(([path, Icon, name, detail, style])=>
+                    <button key={path} className={style} onClick={()=>navigate(path)}>
+                        <Icon size={23}/><ArrowUpRight size={16}/>
+                        <strong>{name}</strong><small>{detail}</small>
+                    </button>)}
+            </nav>
 
             {/* ── YOUR PLAYLISTS ── */}
 
@@ -114,7 +104,8 @@ function Home() {
 
                 <h2 className="home-section-title">
 
-                    Your Playlists
+                    Your playlists
+                    <button className="library-new" onClick={()=>setShowModal(true)}><Plus size={16}/>New playlist</button>
 
                 </h2>
 
@@ -328,20 +319,9 @@ function Home() {
                 playlists.length === 0 &&
                 collabPlaylists.length === 0 && (
                 <div className="home-empty glass-card">
-                    <div className="home-empty-icon"><Headphones size={36} /></div>
-                    <h2>Your library is empty</h2>
-                    <p>Find a song or create your first playlist to get started.</p>
-                    <div className="home-empty-actions">
-                        <button className="home-empty-btn primary" onClick={() => navigate("/search")}>
-                            <Search size={18} /> Search Songs
-                        </button>
-                        <button className="home-empty-btn secondary" onClick={() => setShowModal(true)}>
-                            <Plus size={18} /> Create Playlist
-                        </button>
-                        <button className="home-empty-btn dj" onClick={() => navigate("/dj")}>
-                            <Sparkles size={18} /> Launch AI DJ
-                        </button>
-                    </div>
+                    <div className="library-art"><Headphones size={26}/></div>
+                    <div><h2>Build your library</h2><p>Find a song to start your first mix.</p></div>
+                    <button aria-label="Find music" className="library-search" onClick={()=>navigate("/search")}><Search size={17}/><span>Find music</span></button>
                 </div>
             )}
 
