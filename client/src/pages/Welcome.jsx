@@ -1,3 +1,4 @@
+import { ArrowRight, Camera, Gamepad2, Headphones, Play, UserRound } from "lucide-react";
 import { useContext, useState, useMemo } from "react";
 import { ProfileContext } from "../context/ProfileContext";
 import UserAvatar from "../components/common/UserAvatar";
@@ -46,72 +47,37 @@ function Welcome() {
 
     return (
         <div className="welcome-container">
-            <div className="welcome-glow-1" />
-            <div className="welcome-glow-2" />
-
-            <div className="welcome-card">
-                {inviteRoomCode ? (
-                    <div className="welcome-invite-badge">
-                        <span className="welcome-invite-dot" />
-                        <span>Invited to Room <strong>#{inviteRoomCode}</strong></span>
-                    </div>
-                ) : (
-                    <div className="welcome-logo-badge">
-                        <span>🎧</span> Echo Music & Watch Party
-                    </div>
-                )}
-
-                <h1 className="welcome-title">
-                    {inviteRoomCode ? "Join Session" : "Welcome"}
-                </h1>
-                <p className="welcome-subtitle">
-                    {inviteRoomCode
-                        ? `Enter your name below to join Room #${inviteRoomCode} and hang out with your friends!`
-                        : "Listen to music, watch videos, and play games together with friends in real-time."
-                    }
-                </p>
-
-                {/* Avatar Preview & Selection */}
-                <div
-                    className="welcome-avatar-wrap"
-                    onClick={() => setShowAvatarModal(true)}
-                    title="Choose an avatar or upload photo"
-                >
-                    <div className="welcome-avatar-circle">
-                        <UserAvatar
-                            avatar={selectedAvatar}
-                            username={name || "You"}
-                            size={92}
-                        />
-                    </div>
-                    <span className="welcome-avatar-hint">
-                        {selectedAvatar ? "✓ Avatar Selected • Tap to change" : "+ Pick Avatar / Photo"}
-                    </span>
+            <section className="welcome-scene">
+                <div className="welcome-brand"><img src="/favicon.svg" width="40" height="40" alt="" />Echo</div>
+                <div className="welcome-caption">
+                    <p>Better together.</p>
+                    <div><Headphones /> Listen <i /><Play /> Watch <i /><Gamepad2 /> Play</div>
                 </div>
-
-                {/* Name Input */}
-                <div className="welcome-input-wrap">
-                    <label className="welcome-input-label">Your Username</label>
-                    <input
-                        className="welcome-input"
-                        placeholder="e.g. Alex, NeonVibe, Melody..."
-                        value={name}
-                        autoFocus
-                        maxLength={25}
-                        onChange={(e) => setName(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                    />
-                </div>
-
-                {/* Submit Button */}
-                <button
-                    className="welcome-btn"
-                    disabled={!name.trim()}
-                    onClick={continueApp}
-                >
-                    {inviteRoomCode ? `🚀 Join Room #${inviteRoomCode}` : "🚀 Enter Echo"}
+            </section>
+            <main className="welcome-card">
+                {inviteRoomCode && <strong className="welcome-invite-badge">Room #{inviteRoomCode}</strong>}
+                <h1>{inviteRoomCode ? "Join your friends" : "Welcome to "}<em>{!inviteRoomCode && "Echo"}</em></h1>
+                <p>{inviteRoomCode ? "Choose a name to join the room." : "Set up your profile to get started."}</p>
+                <button className="welcome-avatar" onClick={() => setShowAvatarModal(true)}>
+                    <div className="welcome-portrait">
+                        {selectedAvatar || name.trim()
+                            ? <UserAvatar avatar={selectedAvatar} username={name.trim()} size={88} />
+                            : <UserRound size={40} strokeWidth={1.6} />}
+                        <span><Camera size={16} /></span>
+                    </div>
+                    {selectedAvatar ? "Change avatar" : "Choose avatar"}
                 </button>
-            </div>
+                <label htmlFor="echo-name">Username</label>
+                <div className="welcome-field">
+                    <UserRound size={19} />
+                    <input id="echo-name" placeholder="Enter your name" autoComplete="nickname"
+                        value={name} maxLength={25} onChange={e => setName(e.target.value)}
+                        onKeyDown={handleKeyDown} />
+                </div>
+                <button className="welcome-btn" disabled={!name.trim()} onClick={continueApp}>
+                    {inviteRoomCode ? "Join room" : "Enter Echo"} <ArrowRight size={20} />
+                </button>
+            </main>
 
             {/* Avatar Modal */}
             {showAvatarModal && (

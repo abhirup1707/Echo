@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import "./App.css";
-import { useContext, useState } from "react";
+import { lazy, Suspense, useContext, useState, useCallback } from "react";
 import { ProfileContext } from "./context/ProfileContext";
 import SplashScreen from "./components/common/SplashScreen";
 import Welcome from "./pages/Welcome";
@@ -22,27 +22,30 @@ import MobileNav from "./components/layout/MobileNav";
 import BraveInstallBanner from "./components/common/BraveInstallBanner";
 import JoinRoom from "./pages/JoinRoom";
 import MiniGames from "./pages/MiniGames";
-import Scribble from "./pages/games/Scribble";
 import Playlist from "./pages/Playlist";
-import TicTacToe from "./pages/games/TicTacToe";
-import SnakeLadder from "./pages/games/SnakeLadder";
-import Uno from "./pages/games/Uno";
-import Chess from "./pages/games/Chess";
-import Ludo from "./pages/games/Ludo";
+
+const Scribble = lazy(() => import("./pages/games/Scribble"));
+const TicTacToe = lazy(() => import("./pages/games/TicTacToe"));
+const SnakeLadder = lazy(() => import("./pages/games/SnakeLadder"));
+const Uno = lazy(() => import("./pages/games/Uno"));
+const Chess = lazy(() => import("./pages/games/Chess"));
+const Ludo = lazy(() => import("./pages/games/Ludo"));
 
 function App() {
   const { profile } = useContext(ProfileContext);
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const handleFinishSplash = useCallback(() => setShowSplash(false), []);
 
   return (
     <>
-      {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
+      {showSplash && <SplashScreen onFinish={handleFinishSplash} />}
 
       {!profile.username ? (
         <Welcome />
       ) : (
         <BrowserRouter>
-          <BraveInstallBanner />
           <Navbar />
           <VoiceBar />
           <div className="app">
@@ -50,7 +53,8 @@ function App() {
               <Sidebar />
             </div>
             <div className="main-content">
-              <FloatingVideoPlayer />
+              <BraveInstallBanner />
+              <Suspense fallback={<div role="status">Loading…</div>}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/search" element={<Search />} />
@@ -71,6 +75,7 @@ function App() {
                 <Route path="/playlist/:id" element={<Playlist />} />
                 <Route path="/playlist/collab/:code" element={<Playlist />} />
               </Routes>
+              </Suspense>
             </div>
           </div>
           <MobileNav />

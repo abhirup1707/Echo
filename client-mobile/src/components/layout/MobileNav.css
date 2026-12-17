@@ -1,71 +1,58 @@
-/* =========================================
-   PREMIUM MOBILE NAVIGATION BAR
-   ========================================= */
-
-@media (max-width: 768px) {
-    .mobile-nav {
+.mobile-nav { display: none; }
+@media screen {
+    #root .mobile-nav {
         display: flex;
         position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 64px;
-        background: rgba(10, 10, 18, 0.88);
-        backdrop-filter: blur(28px);
-        -webkit-backdrop-filter: blur(28px);
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        justify-content: space-evenly;
-        align-items: center;
-        padding: 0 6px;
+        inset: auto 0 0;
         z-index: 9999;
-        box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.5);
+        height: calc(65px + env(safe-area-inset-bottom));
+        padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+        border-top: 1px solid;
+        overflow: visible;
     }
-
-    .mobile-nav a {
+    .mobile-nav a, .mobile-nav button {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        color: #94a3b8;
-        font-size: 18px;
-        border-radius: 12px;
-        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        text-decoration: none;
-    }
-
-    .mobile-nav a:hover {
-        color: #c4b5fd;
-    }
-
-    .mobile-nav a.active {
-        color: #ffffff;
-        background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(109, 40, 217, 0.15));
-        border: 1px solid rgba(139, 92, 246, 0.4);
-        box-shadow: 0 0 16px rgba(139, 92, 246, 0.3);
-        transform: translateY(-1px);
-    }
-
-    .mobile-nav a:active {
-        transform: scale(0.92);
-    }
-
-    .mobile-icon-wrap {
         position: relative;
-        display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 4px;
+        flex: 1;
+        font-size: 11px;
+        font-weight: 600;
+        color: #c5bbd6;
+        background: transparent;
+        border-radius: 12px;
     }
-
+    .mobile-nav button.active { color: #d5b5ff; background: #332049; }
+    .mobile-nav .mobile-menu-shade {
+        position: fixed;
+        inset: 0 0 100%;
+        height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+        background: #080412a6;
+        border-radius: 0;
+    }
+    #echo-extra:not([hidden]) {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 10px;
+        right: 10px;
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        padding: 10px;
+        gap: 6px;
+        border-radius: 20px;
+        background: #1c142c;
+        border: 1px solid #c4a0ff35;
+    }
+    #echo-extra a { min-height: 68px; gap: 7px; font-size: 12px; }
     .mobile-unread-dot {
         position: absolute;
-        top: -3px;
-        right: -5px;
+        top: 6px;
+        left: calc(50% + 7px);
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #ef4444;
-        box-shadow: 0 0 10px #ef4444;
-        animation: chatDotPulse 1.4s infinite;
+        background: #ff6497;
     }
 }

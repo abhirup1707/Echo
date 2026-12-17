@@ -20,7 +20,7 @@ function Navbar() {
         onClick={() => navigate("/")}
         title="Go to Home"
       >
-        🎵 Echo Music
+        <img src="/favicon.svg" alt="" width="36" height="36" /> Echo
       </div>
 
       <div className="nav-right">

@@ -1,17 +1,7 @@
 import { useContext } from "react";
 import "./Sidebar.css";
 
-import {
-    FaHome,
-    FaSearch,
-    FaRobot,
-    FaVideo,
-    FaTv,
-    FaUsers,
-    FaUserCircle,
-    FaCog,
-    FaGamepad
-} from "react-icons/fa";
+import { House, Search, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { SessionContext } from "../../context/SessionContext";
 import { StreamContext } from "../../context/StreamContext";
@@ -26,58 +16,57 @@ function Sidebar() {
         {
             name: "Home",
             path: "/",
-            icon: <FaHome />
+            icon: <House />
         },
         {
             name: "Music",
             path: "/search",
-            icon: <FaSearch />
+            icon: <Search />
         },
         {
             name: "AI DJ",
             path: "/dj",
-            icon: <FaRobot />
+            icon: <Sparkles />
         },
         {
             name: "Videos",
             path: "/videos",
-            icon: <FaVideo />
+            icon: <Video />
         },
         {
             name: "Watch Party",
             path: "/stream",
-            icon: <FaTv />,
+            icon: <Tv />,
             hasDot: Boolean(activeStream)
         },
         {
             name: "Session",
             path: "/room",
-            icon: <FaUsers />,
+            icon: <Users />,
             hasDot: hasUnreadChat
         },
         {
             name: "Mini Games",
             path: activeGamePath,
             basePath: "/games",
-            icon: <FaGamepad />
+            icon: <Gamepad2 />
         },
         {
             name: "Profile",
             path: "/profile",
-            icon: <FaUserCircle />
+            icon: <CircleUserRound />
         },
         {
             name: "Settings",
             path: "/settings",
-            icon: <FaCog />
+            icon: <Settings />
         }
     ];
 
     return (
         <div className="sidebar">
             <div className="logo">
-                🎵 Echo
-                <span>Listen Together</span>
+                <img src="/favicon.svg" alt="" width="36" height="36" /> Echo
             </div>
 
             <div className="sidebar-menu">

@@ -1,0 +1,115 @@
+:root {
+    color-scheme: dark;
+    --primary: #9966ff;
+    --primary-light: #c9abff;
+    --primary-gradient: linear-gradient(110deg, #9053f7, #6c30e1);
+    --bg-main: #0e0a19;
+    --bg-dark: var(--bg-main);
+    --card-bg: #1a1429;
+    --card-bg-hover: #231937;
+    --card-border: #d4baff21;
+    --text-primary: #faf8ff;
+    --text-secondary: #c0b6d2;
+    --text-muted: #a799bf;
+    --text-dim: #9486ae;
+}
+body { background-image: radial-gradient(ellipse at 75% 0%, #261743, transparent 65%); }
+body::before, body::after, .sidebar .logo::before, .navbar .nav-title::before,
+.home-page .home-hero-banner::before { content: none; }
+.main-content { min-width: 0; }
+.main-content, .home-page { animation: none; }
+#root :is(.sidebar,.navbar,.mobile-nav,.bottom-player) {
+    background: #130e20;
+    border-color: var(--card-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+}
+.sidebar .logo, .navbar .nav-title {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -.05em;
+}
+.sidebar .logo { margin-bottom: 28px; }
+.sidebar .sidebar-menu { gap: 5px; }
+.sidebar .sidebar-menu a { color: var(--text-secondary); padding: 13px 16px; border-radius: 13px; }
+.sidebar .sidebar-menu a.active-link, .mobile-nav a.active {
+    background: linear-gradient(110deg,#472676,#30204a);
+    color: #f4ebff;
+    box-shadow: inset 0 0 0 1px #b990ff30;
+}
+.sidebar .sidebar-menu a:hover { color: white; background-color: #261b39; }
+.sidebar-menu svg, .mobile-nav svg { width: 20px; height: 20px; stroke-width: 1.85; }
+.home-page .home-hero-banner {
+    background: linear-gradient(95deg,#1c1035 15%,#261245df 42%,transparent 85%),
+        url('./assets/dusk.webp') right 48% / 62% auto no-repeat, #20103b;
+    border: 1px solid #cbadff36;
+    box-shadow: 0 12px 36px #06021233;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.home-page .home-title, .home-title .home-username {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: white;
+    overflow-wrap: anywhere;
+    letter-spacing: -.045em;
+}
+.home-title .home-username { color: #d5baff; }
+.home-page .home-hero-subtitle { color: #e3d9f4; }
+.home-page .home-hero-badge { padding: 0; background: none; border: none; letter-spacing: .16em; }
+.home-hero-badge .badge-pulse-dot { background: #ba95ff; animation: none; box-shadow: none; }
+.home-page .home-quick-actions { gap: 9px; }
+.home-page .home-quick-actions .home-quick-btn, .home-page .home-empty-actions .home-empty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #2a1d42f5;
+    color: #f5efff;
+    border: 1px solid #ceb5ff35;
+    border-radius: 12px;
+    padding: 12px 15px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 650;
+    box-shadow: none;
+    transition: background-color .18s, transform .18s;
+}
+.home-page .home-quick-actions .home-quick-btn.add-btn,
+.home-page .home-empty-actions .home-empty-btn.primary { background: var(--primary-gradient); }
+.home-page :is(.home-quick-btn,.home-empty-btn):hover { filter: brightness(1.2); }
+.main-content :is(.home-empty,.home-playlist-card,.profile-card,.settings-card,.room-card,.aidj-console-card,.aidj-turntable-card,.game-card,.song-card,.video-card,.search-input-wrapper,.mh-gateway-card) {
+    background: linear-gradient(118deg,#1f1731,#181224);
+    border-color: var(--card-border);
+    box-shadow: 0 8px 24px #07031124;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.home-page .home-empty { padding: 36px 20px; }
+.home-page .home-empty-icon { animation: none; color: #c59cff; line-height: 1; font-size: 36px; }
+.home-page .home-empty p { color: var(--text-secondary); }
+#root :is(button,a):focus-visible { outline: 2px solid #d2b8ff; outline-offset: 3px; }
+@media(max-width: 768px) {
+    .home-page .home-hero-banner {
+        padding: 24px 18px;
+        background: linear-gradient(90deg,#1c1035ef, #1c10356b), linear-gradient(transparent 30%,#150c27eb),
+            url('./assets/dusk.webp') 0% 43% / 145% auto;
+    }
+    .home-page .home-quick-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .home-page .home-quick-actions .home-quick-btn { padding: 10px 4px; gap: 5px; font-size: 12px; }
+    .home-page .home-quick-btn.add-btn { grid-column: 1/-1; }
+}
+@media(prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::after, *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+.main-content .brave-install-banner {
+    background: #211535;
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    margin-bottom: 24px;
+}
+.home-page .home-section:has(.home-playlist-grid:empty) { margin-bottom: 18px; }

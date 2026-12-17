@@ -1,9 +1,11 @@
+import { useLocation } from "react-router-dom";
 ﻿import { useState } from "react";
 import { useBraveAndPwa } from "../../hooks/useBraveAndPwa";
 import { FaTimes, FaDownload, FaExternalLinkAlt, FaInfoCircle } from "react-icons/fa";
 import "./BraveInstallBanner.css";
 
 export default function BraveInstallBanner() {
+    const { pathname } = useLocation();
     const {
         isBrave,
         isMobile,
@@ -24,6 +26,8 @@ export default function BraveInstallBanner() {
     if (isStandalone || dismissed) {
         return null;
     }
+
+    if (pathname !== "/settings") return null;
 
     function handleDismiss() {
         sessionStorage.setItem("echo_brave_banner_dismissed", "true");
