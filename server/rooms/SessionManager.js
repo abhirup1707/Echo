@@ -60,11 +60,7 @@ function getPublicMembers(session) {
         id: m.id,
         username: m.username,
         avatar: m.avatar || "",
-        isHost: Boolean(
-            m.isHost ||
-            m.id === session.host ||
-            (session.hostUsername && m.username === session.hostUsername)
-        ),
+        isHost: m.id === session.host,
         inVoice: Boolean(session.voiceMembers && session.voiceMembers.has(m.id))
     }));
 }

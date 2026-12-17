@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { House, Search, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2, Ellipsis } from "lucide-react";
+import { House, Search, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2, Clapperboard, Ellipsis } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { SessionContext } from "../../context/SessionContext";
 import { StreamContext } from "../../context/StreamContext";
@@ -28,6 +28,7 @@ export default function MobileNav() {
 
     const extra = [
         ["/dj", "AI DJ", Sparkles],
+        ["/movie-hall", "Movie Hall", Clapperboard],
         ["/stream", "Watch Party", Tv],
         [activeGamePath, "Games", Gamepad2],
         ["/profile", "Profile", CircleUserRound],

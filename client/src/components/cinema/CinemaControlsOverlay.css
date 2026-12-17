@@ -1,0 +1,28 @@
+.hall-hud { position:absolute; inset:0; z-index:40; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; align-items:center; transition:opacity .3s; }
+.hall-hud.faded { opacity:0; }
+.hall-hud:not(.faded) :is(header,section) { pointer-events:auto; }
+.hall-hud header,.hall-tools,.hall-progress,.hall-hud aside { display:flex; align-items:center; gap:9px; }
+.hall-hud header { width:100%; padding: max(18px,env(safe-area-inset-top)) 3% 38px; background:linear-gradient(#06030de6,transparent); }
+.hall-hud header div { flex:1; min-width:0; }
+.hall-hud strong,.hall-hud small { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.hall-hud small { color:#d3c7e4; font-size:12px; }
+.hall-hud header small { margin-top:4px; }
+.hall-hud section,.hall-hud aside,.hall-reactions span,.hall-warning { background:#100c1bee; border:1px solid #ffffff2b; border-radius:19px; box-shadow:0 6px 30px #0006; padding:10px; }
+.hall-hud section { max-width:96%; margin-bottom:max(18px,env(safe-area-inset-bottom)); position:relative; }
+.hall-hud button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:0 13px; border-radius:12px; color:white; background:#352b46b8; font-size:13px; font-weight:650; }
+.hall-hud svg { width:18px;height:18px; }
+.hall-hud button:hover,.hall-hud button[aria-pressed=true],.hall-hud .hall-play {background:var(--primary-gradient)}
+.hall-hud input { accent-color:#b593ff; width:88px; min-width:0; cursor:pointer; }
+.hall-progress { margin:2px 5px 10px; font-variant-numeric:tabular-nums; }
+.hall-progress input { flex:1; }
+.hall-hud aside { position:absolute; bottom:calc(100% + 10px); right:0; width:max-content; max-width:100%; flex-wrap:wrap; max-height:48dvh; overflow:auto; }
+.hall-reactions,.hall-warning { position:absolute; z-index:35; right:3%; bottom:24%; display:grid; gap:6px; pointer-events:none; }
+.hall-warning { right:auto; left:5%; color:#ffbdae; }
+@media(max-width:650px) {
+    .hall-hud header {gap:5px}
+    .hall-hud strong {font-size:13px}
+    .hall-hud header small {font-size:10px}
+    .hall-hud button {font-size:12px; padding:0 9px; gap:4px}
+    .hall-tools {gap:5px; flex-wrap:wrap; justify-content:center}
+    .hall-tools input,.hall-tools span {display:none}
+}

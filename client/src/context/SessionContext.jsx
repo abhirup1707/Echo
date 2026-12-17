@@ -612,6 +612,203 @@ function recordSession(room) {
         });
     }
 
+    const [cinemaState, setCinemaState] = useState({
+        phase: "idle",
+        format: "IMAX",
+        audienceDensity: 0,
+        isAudienceVisible: true,
+        sourcePriority: null,
+        openedBy: null,
+        seatClaims: {},
+        participants: [],
+        currentMovie: null,
+        currentVideo: null
+    });
+    const [cinemaSummonedAt, setCinemaSummonedAt] = useState(0);
+    const [cinemaSummonedBy, setCinemaSummonedBy] = useState("");
+    const [cinemaHallEnteredAt, setCinemaHallEnteredAt] = useState(0);
+    const [cinemaReactions, setCinemaReactions] = useState([]);
+    const [cinemaError, setCinemaError] = useState("");
+
+    useEffect(() => {
+        if (!roomCode) {
+            setCinemaState({
+                phase: "idle",
+                format: "IMAX",
+                audienceDensity: 0,
+                isAudienceVisible: true,
+                sourcePriority: null,
+                openedBy: null,
+                seatClaims: {},
+                participants: [],
+                currentMovie: null,
+                currentVideo: null
+            });
+            setCinemaSummonedAt(0);
+            setCinemaSummonedBy("");
+            setCinemaHallEnteredAt(0);
+            setCinemaReactions([]);
+            setCinemaError("");
+            return;
+        }
+        socket.emit("cinema-get-state", { roomCode });
+    }, [roomCode]);
+
+    useEffect(() => {
+        const handleCinemaState = (nextState) => {
+            if (!nextState || nextState.roomCode !== roomCode) return;
+            setCinemaState((prev) => ({ ...prev, ...nextState }));
+        };
+
+        const handleCinemaSummoned = (payload) => {
+            if (payload?.roomCode !== roomCode) return;
+            setCinemaSummonedBy(payload?.triggeredBy || "Host");
+            setCinemaSummonedAt(Date.now());
+        };
+
+        const handleCinemaHallEntered = () => {
+            setCinemaHallEnteredAt(Date.now());
+        };
+
+        const handleCinemaReaction = (reaction) => {
+            if (!reaction) return;
+            const enriched = {
+                ...reaction,
+                leftPct: 12 + Math.floor(Math.random() * 76)
+            };
+            setCinemaReactions((prev) => [...prev.slice(-18), enriched]);
+            setTimeout(() => {
+                setCinemaReactions((prev) => prev.filter((r) => r.id !== enriched.id));
+            }, 2800);
+        };
+
+        const handleCinemaError = (payload) => {
+            if (!payload?.message) return;
+            setCinemaError(payload.message);
+            setTimeout(() => {
+                setCinemaError((cur) => (cur === payload.message ? "" : cur));
+            }, 4000);
+        };
+
+        socket.on("cinema-state", handleCinemaState);
+        socket.on("cinema-summoned", handleCinemaSummoned);
+        socket.on("cinema-hall-entered", handleCinemaHallEntered);
+        socket.on("cinema-reaction", handleCinemaReaction);
+        socket.on("cinema-error", handleCinemaError);
+
+        return () => {
+            socket.off("cinema-state", handleCinemaState);
+            socket.off("cinema-summoned", handleCinemaSummoned);
+            socket.off("cinema-hall-entered", handleCinemaHallEntered);
+            socket.off("cinema-reaction", handleCinemaReaction);
+            socket.off("cinema-error", handleCinemaError);
+        };
+    }, [roomCode]);
+
+    const clearCinemaError = () => setCinemaError("");
+
+    const refreshCinemaState = () => {
+        if (roomCode) socket.emit("cinema-get-state", { roomCode });
+    };
+
+    const openMovieHall = (meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-open", {
+            roomCode,
+            username: meta.username,
+            avatar: meta.avatar
+        });
+    };
+
+    const selectCinemaSeat = (seatId, meta = {}) => {
+        if (!roomCode || !seatId) return;
+        socket.emit("cinema-select-seat", {
+            roomCode,
+            seatId,
+            username: meta.username,
+            avatar: meta.avatar
+        });
+    };
+
+    const confirmCinemaTicket = (seatId, meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-confirm-ticket", {
+            roomCode,
+            seatId,
+            username: meta.username,
+            avatar: meta.avatar
+        });
+    };
+
+    const unconfirmCinemaTicket = (meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-unconfirm-ticket", {
+            roomCode,
+            username: meta.username
+        });
+    };
+
+    const enterCinemaHall = (meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-enter-hall", {
+            roomCode,
+            username: meta.username
+        });
+    };
+
+    const setCinemaFormat = (format, meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-set-format", {
+            roomCode,
+            format,
+            username: meta.username
+        });
+    };
+
+    const setCinemaDensity = (audienceDensity, isAudienceVisible, meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-set-density", {
+            roomCode,
+            audienceDensity,
+            isAudienceVisible,
+            username: meta.username
+        });
+    };
+
+    const setCinemaSource = (sourcePriority, meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-set-source", {
+            roomCode,
+            sourcePriority,
+            username: meta.username
+        });
+    };
+
+    const sendCinemaReaction = (emoji, meta = {}) => {
+        if (!roomCode || !emoji) return;
+        socket.emit("cinema-react", {
+            roomCode,
+            emoji,
+            username: meta.username
+        });
+    };
+
+    const closeCinemaHall = (meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-close", {
+            roomCode,
+            username: meta.username
+        });
+    };
+
+    const resetCinemaHall = (meta = {}) => {
+        if (!roomCode) return;
+        socket.emit("cinema-reset", {
+            roomCode,
+            username: meta.username
+        });
+    };
+
     return (
 
 <SessionContext.Provider
@@ -672,6 +869,26 @@ setCurrentMovie,
 
     hasUnreadChat,
     markChatRead,
+
+    cinemaState,
+    cinemaSummonedAt,
+    cinemaSummonedBy,
+    cinemaHallEnteredAt,
+    cinemaReactions,
+    cinemaError,
+    clearCinemaError,
+    refreshCinemaState,
+    openMovieHall,
+    selectCinemaSeat,
+    confirmCinemaTicket,
+    unconfirmCinemaTicket,
+    enterCinemaHall,
+    setCinemaFormat,
+    setCinemaDensity,
+    setCinemaSource,
+    sendCinemaReaction,
+    closeCinemaHall,
+    resetCinemaHall
 
 }}
 >

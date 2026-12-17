@@ -14,6 +14,8 @@ import Profile from "./pages/Profile";
 import Videos from "./pages/Videos";
 import WatchParty from "./pages/WatchParty";
 import FloatingVideoPlayer from "./components/video/FloatingVideoPlayer";
+import CinemaSummonNavigator from "./components/cinema/CinemaSummonNavigator";
+import CinemaFloatingVideoGuard from "./components/cinema/CinemaFloatingVideoGuard";
 import VoiceBar from "./components/voice/VoiceBar";
 import Navbar from "./components/layout/Navbar";
 import Sidebar from "./components/layout/Sidebar";
@@ -24,6 +26,7 @@ import JoinRoom from "./pages/JoinRoom";
 import MiniGames from "./pages/MiniGames";
 import Playlist from "./pages/Playlist";
 
+const MovieHall = lazy(() => import("./pages/MovieHall"));
 const Scribble = lazy(() => import("./pages/games/Scribble"));
 const TicTacToe = lazy(() => import("./pages/games/TicTacToe"));
 const SnakeLadder = lazy(() => import("./pages/games/SnakeLadder"));
@@ -54,12 +57,15 @@ function App() {
             </div>
             <div className="main-content">
               <BraveInstallBanner />
+              <CinemaSummonNavigator />
+              <CinemaFloatingVideoGuard />
               <Suspense fallback={<div role="status">Loading…</div>}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/search" element={<Search />} />
                 <Route path="/dj" element={<AIDJ />} />
                 <Route path="/videos" element={<Videos />} />
+                <Route path="/movie-hall" element={<MovieHall />} />
                 <Route path="/stream" element={<WatchParty />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/room" element={<Room />} />

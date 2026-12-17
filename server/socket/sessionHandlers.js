@@ -9,6 +9,10 @@ const {
     getPublicMembersWithGames,
     getMinigamesStatus
 } = require("../games/GameStatusTracker");
+const {
+    getPublicCinemaState,
+    removeCinemaParticipant
+} = require("../cinema/CinemaManager");
 const fs = require("fs");
 const path = require("path");
 
@@ -17,6 +21,7 @@ function registerSessionHandlers(io, socket) {
     console.log("Connected:", socket.id);
 
     socket.on("create-session", ({ username, sessionName, avatar }) => {
+        socket.username = username;
 
         const session = createSession(
             socket.id,
@@ -42,6 +47,7 @@ function registerSessionHandlers(io, socket) {
     });
 
     socket.on("join-session", ({ roomCode, username, avatar }) => {
+        socket.username = username;
 
         const session = getSession(roomCode);
 
@@ -52,7 +58,7 @@ function registerSessionHandlers(io, socket) {
 
         const isHost = Boolean(
             session.host === socket.id ||
-            session.hostUsername === username ||
+
             session.members.length === 0
         );
 
@@ -61,7 +67,7 @@ function registerSessionHandlers(io, socket) {
             session.hostUsername = username;
         }
 
-        const existingIdx = session.members.findIndex(m => m.id === socket.id || m.username === username);
+        const existingIdx = session.members.findIndex(m => m.id === socket.id);
         if (existingIdx !== -1) {
             session.members[existingIdx] = {
                 id: socket.id,
@@ -154,6 +160,13 @@ if (session.currentMovie) {
 
         socket.emit("minigames-status", getMinigamesStatus(roomCode));
 
+        if (session.cinema) {
+            const cState = getPublicCinemaState(roomCode);
+            if (cState) {
+                socket.emit("cinema-state", cState);
+            }
+        }
+
     });
 
     socket.on("get-minigames-status", ({ roomCode }) => {
@@ -195,10 +208,33 @@ if (session.currentMovie) {
         session.videoTime = 0;
         session.videoUpdatedAt = Date.now();
 
+
+
         console.log("Broadcasting video:", video.title);
 
         io.to(roomCode).emit("video-changed", video);
 
+        const cState = getPublicCinemaState(roomCode);
+        if (cState) {
+            io.to(roomCode).emit("cinema-state", cState);
+        }
+
+    });
+
+    socket.on("sync-video", ({ roomCode }) => {
+        const session = getSession(roomCode);
+        if (!session || !session.currentVideo) return;
+
+        let curVideoTime = session.videoTime || 0;
+        if (session.videoPlaying && session.videoUpdatedAt) {
+            curVideoTime += (Date.now() - session.videoUpdatedAt) / 1000;
+        }
+        socket.emit("video-changed", session.currentVideo);
+        if (session.videoPlaying) {
+            socket.emit("video-resumed", { time: curVideoTime });
+        } else {
+            socket.emit("video-paused", { time: curVideoTime });
+        }
     });
 
     socket.on("pause-video", ({ roomCode, time }) => {
@@ -237,8 +273,13 @@ if (session.currentMovie) {
             session.videoPlaying = false;
             session.videoTime = 0;
             session.videoUpdatedAt = null;
+
         }
         io.to(roomCode).emit("video-stopped");
+        const cState = getPublicCinemaState(roomCode);
+        if (cState) {
+            io.to(roomCode).emit("cinema-state", cState);
+        }
     });
 
     socket.on("stop-movie", ({ roomCode }) => {
@@ -249,8 +290,13 @@ if (session.currentMovie) {
             session.movieTime = 0;
             session.movieUpdatedAt = null;
             session.movieReadyMembers = [];
+
         }
         io.to(roomCode).emit("movie-stopped");
+        const cState = getPublicCinemaState(roomCode);
+        if (cState) {
+            io.to(roomCode).emit("cinema-state", cState);
+        }
     });
 
 
@@ -517,6 +563,13 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
         io.to(roomCode).emit("stream-stopped");
     }
 
+    // Cinema cleanup for kicked member
+    removeCinemaParticipant(roomCode, targetMember.id, targetMember.username);
+    const kickCinemaState = getPublicCinemaState(roomCode);
+    if (kickCinemaState) {
+        io.to(roomCode).emit("cinema-state", kickCinemaState);
+    }
+
     // Broadcast updated public members list
     io.to(roomCode).emit("members-updated", getPublicMembersWithGames(session));
 
@@ -693,7 +746,7 @@ socket.on("leave-session", ({ roomCode }) => {
     }
 
     // Host migration on leave
-    if (session.host === socket.id || (session.hostUsername && socket.username === session.hostUsername)) {
+    if (session.host === socket.id) {
         if (session.members.length > 0) {
             session.host = session.members[0].id;
             session.hostUsername = session.members[0].username;
@@ -701,6 +754,13 @@ socket.on("leave-session", ({ roomCode }) => {
             session.host = null;
             session.hostUsername = null;
         }
+    }
+
+    // Cinema cleanup on explicit leave
+    removeCinemaParticipant(roomCode, socket.id, socket.username);
+    const leaveCinemaState = getPublicCinemaState(roomCode);
+    if (leaveCinemaState) {
+        io.to(roomCode).emit("cinema-state", leaveCinemaState);
     }
 
     io.to(roomCode).emit(
@@ -954,8 +1014,10 @@ socket.on("movie-download-start", ({ roomCode }) => {
                 }
             }
 
+            removeCinemaParticipant(code, socket.id);
+
             // Host migration on disconnect
-            if (session.host === socket.id || (session.hostUsername && socket.username === session.hostUsername)) {
+            if (session.host === socket.id) {
                 if (session.members.length > 0) {
                     session.host = session.members[0].id;
                     session.hostUsername = session.members[0].username;
@@ -965,6 +1027,7 @@ socket.on("movie-download-start", ({ roomCode }) => {
                 }
             }
 
+            if (session.cinema) io.to(code).emit("cinema-state", getPublicCinemaState(code));
             io.to(code).emit(
                 "members-updated",
                 getPublicMembersWithGames(session)

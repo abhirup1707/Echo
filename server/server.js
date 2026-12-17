@@ -12,6 +12,8 @@ const registerPlaylistHandlers = require("./socket/playlistHandlers");
 const registerUnoEvents = require("./games/uno/UnoEvents");
 const registerChessEvents = require("./games/chess/ChessEvents");
 const registerLudoEvents = require("./games/ludo/LudoEvents");
+const registerCinemaEvents = require("./cinema/CinemaEvents");
+const { getPublicCinemaState } = require("./cinema/CinemaManager");
 
 const app = express();
 
@@ -21,15 +23,15 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(
-
     "/uploads",
-
+    (req, res, next) => {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        next();
+    },
     express.static(
-
         path.join(__dirname, "uploads")
-
     )
-
 );
 
 const server = http.createServer(app);
@@ -59,6 +61,8 @@ io.on("connection", (socket) => {
     registerChessEvents(io, socket);
 
     registerLudoEvents(io, socket);
+
+    registerCinemaEvents(io, socket);
 
 });
 
@@ -99,13 +103,17 @@ app.post(
             session.movieUpdatedAt = Date.now();
             session.movieReadyMembers = [];
 
+
+
             io.to(roomCode).emit(
-
                 "movie-changed",
-
                 session.currentMovie
-
             );
+
+            const cinemaState = getPublicCinemaState(roomCode);
+            if (cinemaState) {
+                io.to(roomCode).emit("cinema-state", cinemaState);
+            }
 
         }
 

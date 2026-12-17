@@ -1,4 +1,4 @@
-import { Sparkles, MonitorPlay, Gamepad2, Plus, Headphones, Search } from "lucide-react";
+import { Sparkles, MonitorPlay, Clapperboard, Gamepad2, Plus, Headphones, Search } from "lucide-react";
 import "./Home.css";
 import { SessionContext } from "../context/SessionContext";
 import { ProfileContext } from "../context/ProfileContext";
@@ -94,6 +94,9 @@ function Home() {
                         </button>
                         <button className="home-quick-btn video-btn" onClick={() => navigate("/videos")}>
                             <MonitorPlay size={18} /> Watch Together
+                        </button>
+                        <button className="home-quick-btn cinema-btn" onClick={() => navigate("/movie-hall")}>
+                            <Clapperboard size={18} /> Movie Hall 3D
                         </button>
                         <button className="home-quick-btn games-btn" onClick={() => navigate("/games")}>
                             <Gamepad2 size={18} /> Mini Games

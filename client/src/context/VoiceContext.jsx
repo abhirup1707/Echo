@@ -1,3 +1,4 @@
+import { routeVoice, releaseVoice, resumeCinemaAudio } from "../utils/cinemaAudio";
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import socket from "../socket";
 import { SessionContext } from "./SessionContext";
@@ -50,6 +51,7 @@ export default function VoiceProvider({ children }) {
 
   // Unlock all paused audio elements and resume AudioContext on user interaction
   const unlockAudio = useCallback(() => {
+    resumeCinemaAudio();
     remoteAudioElementsRef.current.forEach((audio) => {
       if (audio.paused && audio.srcObject && isSpeakerOnRef.current) {
         audio.play().catch(() => {});
@@ -82,6 +84,7 @@ export default function VoiceProvider({ children }) {
       } catch (e) {}
       peerConnectionsRef.current.delete(peerId);
     }
+    releaseVoice(peerId);
     const audio = remoteAudioElementsRef.current.get(peerId);
     if (audio) {
       audio.pause();
@@ -210,8 +213,7 @@ export default function VoiceProvider({ children }) {
       }
 
       audio.srcObject = remoteStream;
-      audio.muted = !isSpeakerOnRef.current;
-      audio.volume = isSpeakerOnRef.current ? 1 : 0;
+      routeVoice(peerId, audio, isSpeakerOnRef.current);
 
       const playAudio = () => {
         if (!isSpeakerOnRef.current) return;
@@ -432,9 +434,8 @@ export default function VoiceProvider({ children }) {
     unlockAudio();
 
     // Mute/unmute all active remote audio streams
-    remoteAudioElementsRef.current.forEach((audio) => {
-      audio.muted = !nextSpeakerState;
-      audio.volume = nextSpeakerState ? 1 : 0;
+    remoteAudioElementsRef.current.forEach((audio, peerId) => {
+      routeVoice(peerId, audio, nextSpeakerState);
       if (nextSpeakerState && audio.paused && audio.srcObject) {
         audio.play().catch(() => {});
       }

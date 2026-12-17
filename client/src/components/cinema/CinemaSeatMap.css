@@ -1,0 +1,42 @@
+.csm-container {
+    height:100%; overflow:auto; padding:20px; display:flex; flex-direction:column;
+    gap:18px; background:#171124; border:1px solid #d3baff24; border-radius:20px;
+}
+.csm-container :is(header,footer), .csm-container footer div,.csm-key,.csm-friends {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.csm-container header div { min-width:0; flex:1; }
+.csm-container h2 { font-size:19px; margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.csm-container small { color:#c5a9f6; font-weight:650; font-size:12px; }
+.csm-container :is(header,footer) button {
+    display:inline-flex; gap:7px; align-items:center; background:#2b203e; color:white;
+    font-size:13px; font-weight:650; padding:12px; border-radius:12px;
+}
+.csm-container footer { border-top:1px solid #ffffff1a; padding-top:14px; margin-top:auto; }
+.csm-container footer div { margin-right:auto; font-weight:700; }
+.csm-container .enter-btn { background:var(--primary-gradient); }
+.csm-container button:disabled { cursor:default; opacity:.62; }
+.csm-map { container-type:inline-size; margin:auto 0; }
+.csm-screen {
+    width:85%; margin:0 auto 14px; padding:8px 0; text-align:center; color:#d0beff;
+    border-top:3px solid #e3d5ff; border-radius:50%; font-size:10px; letter-spacing:.24em;
+    background:linear-gradient(#a575ff36,transparent);
+}
+.csm-row { display:grid; grid-template-columns:14fr 5% 9fr; align-items:center; margin: .75cqw 0; }
+.csm-row:nth-child(6),.csm-row:nth-child(11) { margin-top:3cqw; }
+.csm-row div { display:flex; gap:.48cqw; }
+.csm-row div:first-child { justify-content:flex-end; }
+.csm-row b { text-align:center; font-size:clamp(9px,2.6cqw,13px); color:#b8a9cc; }
+.csm-row button {
+    width:3.65cqw; height:clamp(17px,4cqw,29px); padding:0; color:#e0d5ef;
+    font-size:clamp(8px,2.05cqw,12px); font-weight:600; background:#3f3455;
+    border-radius:4px 4px 2px 2px; box-shadow:inset 0 -3px #ffffff1f;
+}
+.csm-row button:hover:enabled,.csm-row button.mine { background:#9856fb; color:white; }
+.csm-row button.taken { background:#d88751; color:white; opacity:1; }
+.csm-key { justify-content:center; gap:16px; font-size:12px; color:#d2c7e8; }
+.csm-key span:before { content:""; display:inline-block; margin-right:6px; width:10px; height:10px; border-radius:3px; background:#554869; }
+.csm-key span:nth-child(2):before { background:#9856fb; }
+.csm-key span:last-child:before { background:#d88751; }
+.csm-friends span { padding:6px 10px; background:#2a1c42; color:#d9c9ff; border-radius:20px; font-size:12px; }
+@media(max-width:600px) { .csm-container { padding:12px 8px; gap:14px; } .csm-row button { height:24px; } }

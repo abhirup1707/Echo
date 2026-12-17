@@ -1,0 +1,53 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const register = require("./CinemaEvents");
+const { createSession, deleteSession } = require("../rooms/SessionManager");
+const { snapshot, removeCinemaParticipant } = require("./CinemaManager");
+
+test("owner booking, seat conflicts, late entry, timeline and cleanup", t => {
+    const room = createSession("owner", "Nova", "Cinema");
+    const roomCode = room.code;
+    t.after(() => deleteSession(roomCode));
+    const io = {to: () => ({ emit() {} })};
+    function connect(id) {
+        const events = {};
+        register(io, {id, rooms:new Set([roomCode]), to:io.to, emit() {}, on:(key,fn)=>events[key]=fn});
+        return (event,data={})=>events["cinema-"+event]({roomCode,username:"Nova",...data});
+    }
+    room.members.push({id:"guest",username:"Mira"},{id:"late",username:"Zed"});
+    const host=connect("owner"), guest=connect("guest"), late=connect("late");
+    host("open"); guest("open");
+    const c=room.cinema;
+    const video={id:"01234567890",title:"Test"};
+    guest("feature",{video});
+    host("enter-hall");
+    assert.equal(c.phase,"idle");
+    host("feature",{video});
+    assert.equal(c.phase,"booking");
+    guest("confirm-ticket",{seatId:"A1"});
+    assert.equal(c.participants.guest.hasTicket,false);
+    host("confirm-ticket",{seatId:"H20"});
+    guest("confirm-ticket",{seatId:"H20"});
+    assert.equal(c.seatClaims.H20.socketId,"owner");
+    guest("confirm-ticket",{seatId:"H19"});
+    guest("enter-hall");
+    assert.equal(c.phase,"booking");
+    host("enter-hall");
+    assert.equal(c.participants.guest.enteredHall,true);
+    assert.equal(snapshot(c,c.playback.updatedAt+5000).time,5);
+    host("control",{time:15,playing:false});
+    guest("control",{time:50,playing:true});
+    late("open");
+    late("confirm-ticket",{seatId:"F10"});
+    assert.equal(c.participants.late.enteredHall,true);
+    assert.equal(snapshot(c,c.playback.updatedAt+5000).time,15);
+    host("control",{time:25,playing:true});
+    assert.equal(snapshot(c,c.playback.updatedAt+3000).time,28);
+    guest("unconfirm-ticket");
+    assert.equal(c.seatClaims.H19,undefined);
+    removeCinemaParticipant(roomCode,"late");
+    assert.equal(c.seatClaims.F10,undefined);
+    host("close");
+    assert.equal(c.phase,"booking");
+    assert.equal(c.playback.playing,false);
+});

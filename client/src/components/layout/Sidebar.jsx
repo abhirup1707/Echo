@@ -3,6 +3,7 @@ import "./Sidebar.css";
 
 import { House, Search, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { Clapperboard } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
 import { StreamContext } from "../../context/StreamContext";
 
@@ -32,6 +33,11 @@ function Sidebar() {
             name: "Videos",
             path: "/videos",
             icon: <Video />
+        },
+        {
+            name: "Movie Hall",
+            path: "/movie-hall",
+            icon: <Clapperboard size={18} />
         },
         {
             name: "Watch Party",
