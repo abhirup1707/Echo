@@ -650,7 +650,7 @@ export default function MovieHall() {
                         />
 
                         <div className="mh-preview-hud-bottom">
-                            <span>Drag to look around the theater</span>
+                            <span>Drag to look around · Double-tap to center</span>
                         </div>
                     </div>
                 </div>

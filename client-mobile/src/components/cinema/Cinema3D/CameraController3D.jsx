@@ -17,8 +17,6 @@ export function CameraController3D({
     const currentTarget = useRef(new THREE.Vector3(0, 4.45, -10.7));
     const lookOffset = useRef({ yaw: 0, pitch: 0 });
     const targetLookOffset = useRef({ yaw: 0, pitch: 0 });
-    const isDragging = useRef(false);
-    const prevPointer = useRef({ x: 0, y: 0 });
 
     useEffect(() => {
         let targetPos;
@@ -58,61 +56,62 @@ export function CameraController3D({
         };
     }, [activeViewingSeatId, viewMode, camera, size.width, size.height]);
 
-    // Interactive 360° drag (mouse & touch via pointer events on canvas wrapper so Html occlude="blending" doesn't block)
     useEffect(() => {
-        const domElement = gl.domElement.parentNode || gl.domElement;
+        const canvas = gl.domElement;
+        let drag = null;
+        let lastTap = null;
 
-        const onPointerDown = (e) => {
-            if (e.target && e.target.closest && e.target.closest(".cinema-no-drag")) {
-                return;
+        function start(event) {
+            if (drag || !event.isPrimary || event.button !== 0) return;
+            const { pointerId, clientX: x, clientY: y } = event;
+            canvas.setPointerCapture(pointerId);
+            drag = { pointerId, x, y, distance: 0 };
+        }
+
+        function move(event) {
+            if (event.pointerId !== drag?.pointerId) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            drag.x = event.clientX;
+            drag.y = event.clientY;
+            drag.distance += Math.hypot(dx, dy);
+
+            // A thumb swipe should turn comfortably on narrow screens.
+            const touch = event.pointerType === "touch";
+            const speed = touch ? Math.min(.009, Math.PI / canvas.clientWidth) : .0038;
+            const look = targetLookOffset.current;
+            look.yaw -= dx * speed * (is360Active ? 1 : .6);
+            look.pitch = THREE.MathUtils.clamp(look.pitch - dy * (touch ? .004 : .0038), -.55, .55);
+            if (!is360Active && (viewMode === "seat" || viewMode === "focus")) {
+                look.yaw = THREE.MathUtils.clamp(look.yaw, -.95, .95);
             }
-            isDragging.current = true;
-            prevPointer.current = { x: e.clientX, y: e.clientY };
-        };
+        }
 
-        const onPointerMove = (e) => {
-            if (!isDragging.current) return;
-            const dx = e.clientX - prevPointer.current.x;
-            const dy = e.clientY - prevPointer.current.y;
-            prevPointer.current = { x: e.clientX, y: e.clientY };
+        function end(event) {
+            if (event.pointerId !== drag?.pointerId) return;
+            if (event.type === "pointerup" && drag.distance < 8) {
+                if (lastTap && event.timeStamp - lastTap.time < 350 &&
+                    Math.hypot(drag.x - lastTap.x, drag.y - lastTap.y) < 35) {
+                    targetLookOffset.current = { yaw: 0, pitch: 0 };
+                    lastTap = null;
+                } else {
+                    lastTap = { time: event.timeStamp, x: drag.x, y: drag.y };
+                }
+            } else lastTap = null;
+            drag = null;
+        }
 
-            const sensitivity = is360Active ? 0.0038 : 0.0022;
-
-            targetLookOffset.current.yaw -= dx * sensitivity;
-            targetLookOffset.current.pitch -= dy * sensitivity;
-
-            targetLookOffset.current.pitch = Math.max(
-                -0.55,
-                Math.min(0.55, targetLookOffset.current.pitch)
-            );
-
-            if ((viewMode === "seat" || viewMode === "focus") && !is360Active) {
-                targetLookOffset.current.yaw = Math.max(
-                    -0.95,
-                    Math.min(0.95, targetLookOffset.current.yaw)
-                );
-            }
-        };
-
-        const onPointerUp = () => {
-            isDragging.current = false;
-        };
-
-        domElement.addEventListener("pointerdown", onPointerDown);
-        window.addEventListener("pointermove", onPointerMove);
-        window.addEventListener("pointerup", onPointerUp);
-        window.addEventListener("pointercancel", onPointerUp);
-
+        const events = { pointerdown: start, pointermove: move, pointerup: end,
+            pointercancel: end, lostpointercapture: end };
+        for (const [type, handler] of Object.entries(events)) canvas.addEventListener(type, handler);
         return () => {
-            domElement.removeEventListener("pointerdown", onPointerDown);
-            window.removeEventListener("pointermove", onPointerMove);
-            window.removeEventListener("pointerup", onPointerUp);
-            window.removeEventListener("pointercancel", onPointerUp);
+            if (drag && canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
+            for (const [type, handler] of Object.entries(events)) canvas.removeEventListener(type, handler);
         };
     }, [gl, is360Active, viewMode]);
 
     const vectors = useRef([new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(0,1,0)]);
-    useFrame(() => {
+    useFrame((_, delta) => {
         const move = transition.current;
         if (move) {
             const progress = Math.min(1, (performance.now()-move.start)/move.duration);
@@ -123,8 +122,9 @@ export function CameraController3D({
             camera.updateProjectionMatrix();
             if (progress === 1) transition.current = null;
         }
-        lookOffset.current.yaw += (targetLookOffset.current.yaw - lookOffset.current.yaw) * 0.14;
-        lookOffset.current.pitch += (targetLookOffset.current.pitch - lookOffset.current.pitch) * 0.14;
+        const response = 1 - Math.exp(-16 * delta);
+        lookOffset.current.yaw += (targetLookOffset.current.yaw - lookOffset.current.yaw) * response;
+        lookOffset.current.pitch += (targetLookOffset.current.pitch - lookOffset.current.pitch) * response;
 
         const [finalTarget,forward,right,up] = vectors.current;
         forward.copy(currentTarget.current).sub(camera.position);
