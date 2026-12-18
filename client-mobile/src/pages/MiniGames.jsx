@@ -23,7 +23,7 @@ export default function MiniGames() {
     // Auto-resume active minigame if user navigates back to /games without leaving
     useEffect(() => {
         const activeGame = sessionStorage.getItem("echo_active_game");
-        if (activeGame && activeGame !== "/games") {
+        if (roomCode && socket.connected && activeGame && activeGame !== "/games") {
             navigate(activeGame, { replace: true });
         }
     }, [navigate]);

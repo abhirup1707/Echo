@@ -1,25 +1,31 @@
+import JoinStatus, { useConnectionId } from "../../components/games/JoinStatus";
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Bot, Play, Users } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
 import { ProfileContext } from "../../context/ProfileContext";
 import { catalog } from "../../components/games/catalog";
-import socket from "../../socket";
+import remote from "../../socket";
+import local from "virtual:echo-solo";
 
 // Keep the same board controls while routing solo moves outside room channels.
 const soloControls = {
-    get id() { return socket.id; },
-    emit(action, payload) { socket.emit("solo:action", action, payload); },
-    on(event, fn) { if (event === "chess-legal-moves") socket.on("solo:legal", fn); },
-    off(event, fn) { if (event === "chess-legal-moves") socket.off("solo:legal", fn); }
+    get id() { return local.id; },
+    emit(action, payload) { local.emit("solo:action", action, payload); },
+    on(event, fn) { if (event === "chess-legal-moves") local.on("solo:legal", fn); },
+    off(event, fn) { if (event === "chess-legal-moves") local.off("solo:legal", fn); }
 };
 
 export default function GameTable({ id, Board }) {
     const game = catalog.find(item => item.id === id);
-    const { roomCode } = useContext(SessionContext);
+    const { roomCode, members } = useContext(SessionContext);
     const { profile } = useContext(ProfileContext);
     const [params] = useSearchParams();
     const solo = game.bot && params.has("solo");
+    const socket = solo ? local : remote;
+    const connectionId = useConnectionId();
+    const joined = solo || Boolean(connectionId && members.some(m => m.id === connectionId));
+    const [attempt, retry] = useState(0);
     const code = solo ? "Solo" : roomCode;
     const [state, setState] = useState(null);
     const [error, setError] = useState("");
@@ -30,7 +36,7 @@ export default function GameTable({ id, Board }) {
     useEffect(() => {
         setState(null);
         setError("");
-        if (!code) return;
+        if (!code || !joined) return;
         function join() {
             if (solo) socket.emit("solo:start", id);
             else {
@@ -49,17 +55,20 @@ export default function GameTable({ id, Board }) {
         const errors = solo ? [] : [id+"-error",id+"-full",id+"-in-progress"];
         errors.forEach(event => socket.on(event,fail));
         socket.on(channel,receive);
-        socket.on("connect",join);
         socket.on("disconnect",disconnected);
         if (socket.connected) join();
         return () => {
             socket.off(channel,receive);
-            socket.off("connect",join);
             socket.off("disconnect",disconnected);
             errors.forEach(event => socket.off(event,fail));
             if (solo && socket.connected) socket.emit("solo:leave");
         };
-    }, [id,code,path,solo,username]);
+    }, [id,code,path,solo,username,joined,socket,attempt]);
+
+    function retryJoin() {
+        if (!joined) socket.emit("join-session", {roomCode: code, username, avatar: profile?.avatar || ""});
+        retry(n => n + 1);
+    }
 
     function leave(to = "/games") {
         if (!solo) {
@@ -82,8 +91,9 @@ export default function GameTable({ id, Board }) {
         <div className="arc-panel">
             <small>{solo ? "Solo" : code ? "Room " + code : "Room match"}</small>
             <h1>{game.title}</h1>
-            <p>{error || (!code ? "Join or create a room to play with friends." : !state ? "Connecting…" :
-                id === "chess" ? "White moves first." : game.hint)}</p>
+            {code && !state && !error ? <JoinStatus retry={retryJoin}/> :
+            <p>{error || (!code ? "Join or create a room to play with friends." :
+                id === "chess" ? "White moves first." : game.hint)}</p>}
             {state && <>
                 <div className="arc-roster">
                     {players.map((p,i) => <div key={p.id}><b>{i+1}</b>{p.username}{p.id === socket.id && " (you)"}

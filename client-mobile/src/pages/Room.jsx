@@ -1,3 +1,4 @@
+import JoinStatus, { useConnectionId } from "../components/games/JoinStatus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { catalog } from "../components/games/catalog";
 import { useEffect, useState, useContext } from "react";
@@ -167,7 +168,10 @@ useEffect(() => {
     };
   }, []);
 
+  const connected = useConnectionId();
+
   function createRoom() {
+    if (!socket.connected) return socket.connect();
     if(!profile.username){
       alert("Enter your name");
       return;
@@ -181,6 +185,7 @@ socket.emit("create-session", {
   }
 
   function joinRoom() {
+    if (!socket.connected) return socket.connect();
     if (!username || !roomCode) {
       alert("Enter your name and room code");
       return;
@@ -227,6 +232,7 @@ function leaveRoom() {
 return (
 
 <div className="room-page">
+<JoinStatus room/>
 
 <div className="room-top">
 
@@ -443,7 +449,7 @@ setTimeout(() => setCopiedInvite(false), 2200);
             <button
                 type="button"
                 className="join-session-btn create-btn"
-                onClick={createRoom}
+                disabled={!connected} onClick={createRoom}
             >
                 ✨ Create Room
             </button>
@@ -452,7 +458,7 @@ setTimeout(() => setCopiedInvite(false), 2200);
                 type="button"
                 className="join-session-btn join-btn"
                 onClick={joinRoom}
-                disabled={!roomCode.trim()}
+                disabled={!connected || !roomCode.trim()}
             >
                 🚀 Join Room
             </button>

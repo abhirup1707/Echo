@@ -98,10 +98,11 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
         }
 
         socket.on("chess-legal-moves", handleLegalMoves);
+        if (selectedSquare !== null) socket.emit("chess-get-moves", { roomCode, from: selectedSquare });
         return () => {
             socket.off("chess-legal-moves", handleLegalMoves);
         };
-    }, [selectedSquare]);
+    }, [selectedSquare, roomCode, socket]);
 
     useEffect(() => {
         // Reset selections when turn or board changes
@@ -147,7 +148,6 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
             } else {
                 setSelectedSquare(idx);
                 setLegalMoves([]);
-                socket.emit("chess-get-moves", { roomCode, from: idx });
             }
         } else {
             // Clicked empty square or opponent piece when no valid move

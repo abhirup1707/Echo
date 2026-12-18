@@ -1,3 +1,5 @@
+import { ProfileContext } from "../../context/ProfileContext";
+import JoinStatus, { useConnectionId } from "../../components/games/JoinStatus";
 import {
     useContext,
     useEffect,
@@ -18,22 +20,25 @@ import "../../components/games/scribble/Lobby.css";
 
 export default function Scribble() {
     const navigate = useNavigate();
-    const { roomCode } = useContext(SessionContext);
+    const { roomCode, members } = useContext(SessionContext);
     const {
         scribbleRoom,
         joinScribble,
         leaveScribble
     } = useScribble();
 
+    const { profile } = useContext(ProfileContext);
+    const connectionId = useConnectionId();
+    const joined = connectionId && members.some(m => m.id === connectionId);
     const [maxRounds, setMaxRounds] = useState(5);
     const [drawTime, setDrawTime] = useState(150);
     const [wordChoices, setWordChoices] = useState(5);
 
     useEffect(() => {
-        if (!roomCode) return;
+        if (!roomCode || !joined) return;
         sessionStorage.setItem("echo_active_game", "/games/scribble");
         joinScribble();
-    }, [roomCode, joinScribble]);
+    }, [roomCode, joined, joinScribble]);
 
     /*
         Keep local settings synchronized with server settings.
@@ -73,10 +78,13 @@ export default function Scribble() {
         );
     }
 
-    if (!scribbleRoom) {
+    if (!joined || !scribbleRoom) {
         return (
             <div className="scribble-no-room">
-                <h1>🎨 Joining Scribble...</h1>
+                <JoinStatus label="Joining Scribble…" retry={() => {
+                    if (!joined) socket.emit("join-session", {roomCode, username: profile.username, avatar: profile.avatar || ""});
+                    else joinScribble();
+                }}/>
                 <button
                     className="start-btn"
                     style={{ marginTop: "24px", maxWidth: "220px" }}

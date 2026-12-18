@@ -1,8 +1,11 @@
+import { ProfileContext } from "../../context/ProfileContext";
+import JoinStatus, { useConnectionId } from "../../components/games/JoinStatus";
 import { useContext, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Delete, Trophy, Zap, Timer, Play } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
-import socket from "../../socket";
+import remote from "../../socket";
+import local from "virtual:echo-solo";
 import "./WordRush.css";
 
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -11,26 +14,19 @@ const ranks = ["miss", "near", "hit"];
 export default function WordRush() {
     const { roomCode: activeRoom, members } = useContext(SessionContext);
     const [params] = useSearchParams();
-    const roomCode = params.has("solo") ? null : activeRoom;
+    const { profile } = useContext(ProfileContext);
+    const solo = params.has("solo");
+    const socket = solo ? local : remote;
+    const roomCode = solo ? null : activeRoom;
+    const [attempt, retry] = useState(0);
     const [game, setGame] = useState(null);
     const [seconds, setSeconds] = useState(90);
     const [word, setWord] = useState("");
     const [error, setError] = useState("");
     const [now, setNow] = useState(0);
-    const [id, setId] = useState(socket.id);
-    const joined = !roomCode || members.some(m => m.id === id);
-
-    useEffect(() => {
-        const connect = () => setId(socket.id);
-        const disconnect = () => setId(null);
-        socket.on("connect", connect);
-        socket.on("disconnect", disconnect);
-        connect();
-        return () => {
-            socket.off("connect", connect);
-            socket.off("disconnect", disconnect);
-        };
-    }, []);
+    const connectionId = useConnectionId();
+    const id = solo ? local.id : connectionId;
+    const joined = solo || Boolean(roomCode && members.some(m => m.id === id));
 
     useEffect(() => {
         setGame(null);
@@ -57,7 +53,7 @@ export default function WordRush() {
             socket.off("rush:error", setError);
             if (socket.connected) socket.emit("rush:leave");
         };
-    }, [roomCode, id, joined]);
+    }, [roomCode, id, joined, socket, attempt]);
 
     const playing = game?.phase === "playing";
     const finished = game?.phase === "finished";
@@ -100,7 +96,11 @@ export default function WordRush() {
 
     return <div className="rush">
         <Link to="/games"><ArrowLeft size={16}/> Mini Games</Link>
-        {!game ? <p role="status">{error || "Connecting to Word Rush…"}</p> :
+        {!solo && !roomCode ? <Link to="/room">Open a room to race friends</Link> :
+        !game ? error ? <p role="alert">{error}</p> : <JoinStatus retry={() => {
+            if (!joined) socket.emit("join-session", {roomCode, username: profile.username, avatar: profile.avatar || ""});
+            retry(n => n + 1);
+        }}/> :
         <div className="rush-layout">
             <section className="rush-stage">
                 <header><h1><Zap fill="currentColor"/> Word Rush</h1>

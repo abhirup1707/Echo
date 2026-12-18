@@ -1,3 +1,4 @@
+import JoinStatus, { useConnectionId } from "../components/games/JoinStatus";
 import RoomActivity, {useMatches} from "../components/games/RoomActivity";
 import {playLeaveSound} from "../utils/audioFx";
 import { Radio, MessageCircle, MonitorPlay, Music2, Gamepad2, Clapperboard, Crown, Plus, ArrowRight, Users, AudioLines, ListMusic } from "lucide-react";
@@ -192,7 +193,10 @@ useEffect(() => {
     };
   }, [setMembers, setSessionUsername, username]);
 
+  const connected = useConnectionId();
+
   function createRoom() {
+    if (!socket.connected) return socket.connect();
     if(!profile.username){
       alert("Enter your name");
       return;
@@ -206,6 +210,7 @@ socket.emit("create-session", {
   }
 
   function joinRoom() {
+    if (!socket.connected) return socket.connect();
     if (!username || !roomCode) {
       alert("Enter your name and room code");
       return;
@@ -255,6 +260,7 @@ function leaveRoom() {
 return (
 
 <div className="room-page">
+<JoinStatus room/>
 
 {sessionRoomCode && <div className="room-top">
     <div className="room-title">
@@ -379,7 +385,7 @@ return (
         </div>
     </div>
 
-    <button type="button" className="join-session-btn create-btn" onClick={createRoom}>
+    <button type="button" className="join-session-btn create-btn" disabled={!connected} onClick={createRoom}>
         <Plus size={17}/> Create a new room
     </button>
     <div className="room-divider">or join with a code</div>
@@ -396,7 +402,7 @@ return (
                 type="button"
                 className="join-session-btn join-btn"
                 onClick={joinRoom}
-                disabled={!roomCode.trim()}
+                disabled={!connected || !roomCode.trim()}
             >
                 <ArrowRight size={17}/> Join room
             </button>

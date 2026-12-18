@@ -1,3 +1,4 @@
+import JoinStatus, { useConnectionId } from "../../components/games/JoinStatus";
 import MatchResult, {Audience} from "../../components/games/MatchResult";
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -5,14 +6,15 @@ import { ArrowLeft, Bot, Play, Users } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
 import { ProfileContext } from "../../context/ProfileContext";
 import { catalog } from "../../components/games/catalog";
-import socket from "../../socket";
+import remote from "../../socket";
+import local from "virtual:echo-solo";
 
 // Keep the same board controls while routing solo moves outside room channels.
 const soloControls = {
-    get id() { return socket.id; },
-    emit(action, payload) { socket.emit("solo:action", action, payload); },
-    on(event, fn) { if (event === "chess-legal-moves") socket.on("solo:legal", fn); },
-    off(event, fn) { if (event === "chess-legal-moves") socket.off("solo:legal", fn); }
+    get id() { return local.id; },
+    emit(action, payload) { local.emit("solo:action", action, payload); },
+    on(event, fn) { if (event === "chess-legal-moves") local.on("solo:legal", fn); },
+    off(event, fn) { if (event === "chess-legal-moves") local.off("solo:legal", fn); }
 };
 
 export default function GameTable({ id, Board }) {
@@ -22,7 +24,10 @@ export default function GameTable({ id, Board }) {
     const [params] = useSearchParams();
     const solo = game.bot && params.has("solo");
     const spectate = !solo && params.has("spectate");
-    const joined = solo || members.some(p => p.id === socket.id);
+    const socket = solo ? local : remote;
+    const connectionId = useConnectionId();
+    const joined = solo || Boolean(connectionId && members.some(m => m.id === connectionId));
+    const [attempt, retry] = useState(0);
     const code = solo ? "Solo" : roomCode;
     const [state, setState] = useState(null);
     const [error, setError] = useState("");
@@ -52,18 +57,21 @@ export default function GameTable({ id, Board }) {
         const errors = solo ? [] : [id+"-error",id+"-full",id+"-in-progress"];
         errors.forEach(event => socket.on(event,fail));
         socket.on(channel,receive);
-        socket.on("connect",join);
         socket.on("disconnect",disconnected);
         if (socket.connected) join();
         return () => {
             socket.off(channel,receive);
-            socket.off("connect",join);
             socket.off("disconnect",disconnected);
             errors.forEach(event => socket.off(event,fail));
             if (spectate && socket.connected) socket.emit(id+"-leave",{roomCode:code});
             if (solo && socket.connected) socket.emit("solo:leave");
         };
-    }, [id,code,path,solo,username,spectate,joined]);
+    }, [id,code,path,solo,username,spectate,joined,socket,attempt]);
+
+    function retryJoin() {
+        if (!joined) socket.emit("join-session", {roomCode: code, username, avatar: profile?.avatar || ""});
+        retry(n => n + 1);
+    }
 
     function leave(to = "/games") {
         if (spectate) return navigate("/room");
@@ -86,15 +94,16 @@ export default function GameTable({ id, Board }) {
         </div>;
     }
     if (spectate) return <section className="arc-lobby"><div className="arc-panel">
-        <h1>{game.title}</h1><p>{error || (state ? "Waiting for the next match" : "Joining audience…")}</p>
+        <h1>{game.title}</h1>{!state && !error ? <JoinStatus retry={retryJoin} label="Joining audience…"/> : <p>{error || "Waiting for the next match"}</p>}
         <Link to="/room" className="arc-primary">Back to room</Link></div></section>;
     return <section className="arc-lobby">
         <button className="arc-back" onClick={() => leave()}><ArrowLeft size={16}/> Mini Games</button>
         <div className="arc-panel">
             <small>{solo ? "Solo" : code ? "Room " + code : "Room match"}</small>
             <h1>{game.title}</h1>
-            <p>{error || (!code ? "Join or create a room to play with friends." : !state ? "Connecting…" :
-                id === "chess" ? "White moves first." : game.hint)}</p>
+            {code && !state && !error ? <JoinStatus retry={retryJoin}/> :
+            <p>{error || (!code ? "Join or create a room to play with friends." :
+                id === "chess" ? "White moves first." : game.hint)}</p>}
             {state && <>
                 <div className="arc-roster">
                     {players.map((p,i) => <div key={p.id}><b>{i+1}</b>{p.username}{p.id === socket.id && " (you)"}
