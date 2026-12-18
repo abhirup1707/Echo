@@ -26,6 +26,7 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
     const [flipped, setFlipped] = useState(myColor === "b");
     const [selectedSquare, setSelectedSquare] = useState(null);
     const [legalMoves, setLegalMoves] = useState([]);
+    const pendingTarget = useRef(null);
     const [pendingPromotion, setPendingPromotion] = useState(null);
 
     const isMyTurn = !isSpectator && chessRoom.turn === myColor;
@@ -93,7 +94,16 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
     useEffect(() => {
         function handleLegalMoves(data) {
             if (data.from === selectedSquare) {
-                setLegalMoves(data.moves || []);
+                const moves = data.moves || [];
+                const target = pendingTarget.current;
+                pendingTarget.current = null;
+                if (target !== null) {
+                    if (moves.includes(target)) submitMove(target);
+                    else {
+                        setSelectedSquare(null);
+                        setLegalMoves([]);
+                    }
+                } else setLegalMoves(moves);
             }
         }
 
@@ -106,38 +116,48 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
 
     useEffect(() => {
         // Reset selections when turn or board changes
+        pendingTarget.current = null;
         setSelectedSquare(null);
         setLegalMoves([]);
         setPendingPromotion(null);
     }, [chessRoom.turn, chessRoom.board]);
+
+    function submitMove(idx) {
+        const movingPiece = chessRoom.board[selectedSquare];
+        const targetRow = Math.floor(idx / 8);
+
+        // Check pawn promotion
+        if (movingPiece && movingPiece.type === "p" && (targetRow === 0 || targetRow === 7)) {
+            setPendingPromotion({ from: selectedSquare, to: idx });
+            return;
+        }
+
+        // Normal move
+        socket.emit("chess-move", {
+            roomCode,
+            from: selectedSquare,
+            to: idx,
+            promotion: "q"
+        });
+        setSelectedSquare(null);
+        setLegalMoves([]);
+    }
 
     function handleSquareClick(idx) {
         if (!isPlaying || isSpectator) return;
 
         const piece = chessRoom.board[idx];
 
-        // 1. If currently have a piece selected and clicked a legal move square
-        if (selectedSquare !== null && legalMoves.includes(idx)) {
-            const movingPiece = chessRoom.board[selectedSquare];
-            const targetRow = Math.floor(idx / 8);
-
-            // Check pawn promotion
-            if (movingPiece && movingPiece.type === "p" && (targetRow === 0 || targetRow === 7)) {
-                setPendingPromotion({ from: selectedSquare, to: idx });
+        // A destination can be tapped before the network reply arrives.
+        // Only submit it once the server has confirmed it is legal.
+        if (selectedSquare !== null && piece?.color !== myColor) {
+            if (legalMoves === null) {
+                pendingTarget.current = idx;
                 return;
             }
-
-            // Normal move
-            socket.emit("chess-move", {
-                roomCode,
-                from: selectedSquare,
-                to: idx,
-                promotion: "q"
-            });
-            setSelectedSquare(null);
-            setLegalMoves([]);
-            return;
+            if (legalMoves.includes(idx)) return submitMove(idx);
         }
+        pendingTarget.current = null;
 
         // 2. Clicked a piece belonging to current user on user's turn
         if (piece && piece.color === myColor && isMyTurn) {
@@ -147,7 +167,7 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
                 setLegalMoves([]);
             } else {
                 setSelectedSquare(idx);
-                setLegalMoves([]);
+                setLegalMoves(null);
             }
         } else {
             // Clicked empty square or opponent piece when no valid move
@@ -270,7 +290,7 @@ export default function ChessGame({ socket, roomCode, chessRoom, onLeave }) {
                                     const piece = chessRoom.board[squareIdx];
                                     const isLight = (r + c) % 2 === 0;
                                     const isSelected = selectedSquare === squareIdx;
-                                    const isLegalTarget = legalMoves.includes(squareIdx);
+                                    const isLegalTarget = legalMoves?.includes(squareIdx);
                                     const isLastMoveSquare = lastMove && (lastMove.from === squareIdx || lastMove.to === squareIdx);
                                     const isKingInCheck = chessRoom.inCheck && piece && piece.type === "k" && piece.color === chessRoom.inCheck;
 
