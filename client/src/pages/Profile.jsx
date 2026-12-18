@@ -1,3 +1,4 @@
+import { Star, History, Radio } from "lucide-react";
 import { useContext, useState } from "react";
 import { ProfileContext } from "../context/ProfileContext";
 import UserAvatar from "../components/common/UserAvatar";
@@ -24,45 +25,45 @@ function Profile() {
                         className="profile-main-avatar"
                     />
                     <div className="profile-avatar-edit-badge">
-                        <span>📸 Edit</span>
+                        <span>Edit</span>
                     </div>
                 </div>
 
                 <h1>{profile.username || "Guest User"}</h1>
                 <div className="profile-badge-row">
-                    <span className="profile-role-pill">⭐ Echo Pro Member</span>
+                    <span className="profile-role-pill">Echo member</span>
                     <span className="profile-status-pill">● Online</span>
                 </div>
                 <button
                     className="profile-change-avatar-btn"
                     onClick={() => setShowAvatarModal(true)}
                 >
-                    🎨 Change Avatar & Photo
+                    Edit photo
                 </button>
             </div>
 
             {/* Quick Stats */}
             <div className="profile-stats">
                 <div className="stat-box">
-                    <h2>{profile.songsPlayed}</h2>
-                    <span>🎵 Songs Played</span>
+                    <h2>{profile.songsPlayed || 0}</h2>
+                    <span>Tracks played</span>
                 </div>
 
                 <div className="stat-box">
-                    <h2>{profile.songsQueued}</h2>
-                    <span>➕ Songs Queued</span>
+                    <h2>{profile.songsQueued || 0}</h2>
+                    <span>Tracks queued</span>
                 </div>
 
                 <div className="stat-box">
-                    <h2>{profile.sessionsJoined}</h2>
-                    <span>🎧 Sessions Joined</span>
+                    <h2>{profile.sessionsJoined || 0}</h2>
+                    <span>Rooms joined</span>
                 </div>
             </div>
 
             {/* Favorite Artist */}
             <div className="profile-card">
                 <div className="profile-card-header">
-                    <h2>⭐ Favorite Artist</h2>
+                    <h2><Star size={19}/> Top artist</h2>
                     <span className="profile-card-tag">Music DNA</span>
                 </div>
                 <p className="favorite-artist-text">
@@ -73,11 +74,11 @@ function Profile() {
             {/* Recently Played */}
             <div className="profile-card">
                 <div className="profile-card-header">
-                    <h2>🕒 Recently Played</h2>
+                    <h2><History size={19}/> Recently played</h2>
                     <span className="profile-card-tag">History</span>
                 </div>
 
-                {profile.recentSongs && profile.recentSongs.length === 0 ? (
+                {!profile.recentSongs?.length ? (
                     <p style={{ color: "#94a3b8", margin: 0 }}>No songs played in this session yet.</p>
                 ) : (
                     <div className="recent-songs-list">
@@ -97,7 +98,7 @@ function Profile() {
             {/* Last Session Room */}
             <div className="profile-card">
                 <div className="profile-card-header">
-                    <h2>🎧 Last Session</h2>
+                    <h2><Radio size={19}/> Last room</h2>
                     <span className="profile-card-tag">Rooms</span>
                 </div>
                 <p style={{ color: "#e2e8f0", fontWeight: 600, margin: 0 }}>

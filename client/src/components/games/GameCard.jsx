@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Bot, Users, Play, Pencil, Dices } from "lucide-react";
+import { Bot, Users, Play, Pencil, Dices, Eye } from "lucide-react";
 import "./GameCard.css";
 
 const art = {
@@ -16,7 +16,7 @@ const art = {
     </svg>
 };
 
-export default function GameCard({game, players, roomCode, mode}) {
+export default function GameCard({game, players, roomCode, mode, watch}) {
     const {title,id,slug,hint,bot,color,max} = game;
     const path = "/games/" + slug;
     const word = id === "wordrush";
@@ -32,10 +32,12 @@ export default function GameCard({game, players, roomCode, mode}) {
                 {solo && <Link to={path+"?solo"} className="arc-primary" aria-label={"Play "+title+" solo"}>
                     {word ? <Play size={15}/> : <Bot size={17}/>} Solo
                 </Link>}
-                {mode !== "Solo" && <Link to={roomCode ? path : "/room"} state={roomCode ? null : {game:slug}}
+                {mode !== "Solo" && (watch ? <Link to={path+"?spectate"} className={solo ? "arc-secondary" : "arc-primary"}>
+                    <Eye size={16}/> Spectate
+                </Link> : <Link to={roomCode ? path : "/room"} state={roomCode ? null : {game:slug}}
                     aria-label={"Play "+title+" with friends"} className={solo ? "arc-secondary" : "arc-primary"}>
                     <Users size={16}/> Friends
-                </Link>}
+                </Link>)}
             </div>
         </div>
     </article>;

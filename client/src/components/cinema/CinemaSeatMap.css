@@ -40,3 +40,11 @@
 .csm-key span:last-child:before { background:#d88751; }
 .csm-friends span { padding:6px 10px; background:#2a1c42; color:#d9c9ff; border-radius:20px; font-size:12px; }
 @media(max-width:600px) { .csm-container { padding:12px 8px; gap:14px; } .csm-row button { height:24px; } }
+
+.seat-occupants {display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:104px;overflow:auto;flex:none;}
+.seat-occupants:empty,.csm-friends:empty {display:none;}
+.seat-occupants strong {width:100%;color:var(--soft);font-size:14px;overflow-wrap:anywhere;}
+.seat-occupants button {padding:7px 10px;background:var(--ink);color:white;border-radius:12px;font-size:12px;overflow-wrap:anywhere;}
+.seat-occupants b {color:#ffba84;margin-right:4px;}
+.seat-occupants button[aria-pressed=true] {background:var(--action);}
+.csm-map .csm-row button.taken:hover {background:#e28a44;}

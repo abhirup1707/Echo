@@ -245,8 +245,8 @@ function getPublicLudoRoom(room) {
 function resetLudoGame(room) {
     if (!room) return;
     if (room.spectators && room.spectators.length > 0) {
-        while (room.players.length < 4 && room.spectators.length > 0) {
-            const nextP = room.spectators.shift();
+        while (room.players.length < 4 && room.spectators.some(s => !s.watchOnly)) {
+            const nextP = room.spectators.splice(room.spectators.findIndex(s => !s.watchOnly), 1)[0];
             if (!room.players.some(p => p.id === nextP.id)) {
                 room.players.push({
                     id: nextP.id,

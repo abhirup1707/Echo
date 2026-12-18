@@ -45,6 +45,16 @@ function publish(io, game) {
         players: players.map(({id, name, score, guesses}) =>
             ({id, name, score, attempts: guesses.length})).sort((a,b) => b.score - a.score)
     };
+    const spectators = [...(game.spectators?.values() || [])];
+    shared.spectators = spectators;
+    for (const s of spectators) {
+        io.to(s.id).emit("rush:state", {...shared, watching:true, score:0, guesses:[],
+            boards:players.map(p => ({id:p.id, rows:p.guesses.map(g => g.marks)}))});
+    }
+    if (game.reported !== game.phase) {
+        game.reported = game.phase;
+        activity(io,game);
+    }
     for (const p of players) {
         io.to(p.id).emit("rush:state", {...shared, guesses: p.guesses, score: p.score});
     }
@@ -54,11 +64,14 @@ function activity(io, game) {
     if (game.room) require("./GameStatusTracker").notifyGameActivity(io, game.room);
 }
 
-function leave(io, key, id) {
+function leave(io, key, id, forget = false) {
     const game = games.get(key);
-    if (!game?.players.delete(id)) return;
+    if (forget) game?.history?.delete(id);
+    if (!game) return;
+    if (!game.players.delete(id) && !game.spectators?.delete(id)) return;
     if (!game.players.size) {
         clearTimeout(game.timer);
+        for (const s of game.spectators?.values() || []) io.to(s.id).emit("rush:error", "The players have left.");
         games.delete(key);
     } else publish(io, game);
     activity(io, game);
@@ -70,15 +83,23 @@ function register(io, socket) {
     const error = message => socket.emit("rush:error", message);
     socket.on("rush:leave", exit);
     socket.on("disconnect", exit);
-    socket.on("rush:join", room => {
+    socket.on("rush:join", (room, watchOnly = false) => {
         if (room && typeof room !== "string") return;
         const member = room && getSession(room)?.members?.find(m => m.id === socket.id);
         if (room && !member) return error("Join the room first.");
         const next = room || "solo:" + socket.id;
         if (key !== next) exit();
         key = next;
+        if (watchOnly && !games.get(key)?.players.size) return error("Match ended.");
         if (!games.has(key)) games.set(key, {room, players: new Map(), phase: "ready", seconds: 90, end: 0});
         const game = games.get(key);
+        if (watchOnly && member && !game.players.has(socket.id)) {
+            game.spectators ??= new Map();
+            game.spectators.set(socket.id,{id:socket.id,username:member.username});
+            activity(io,game);
+            return publish(io,game);
+        }
+        game.spectators?.delete(socket.id);
         if (!game.players.has(socket.id)) {
             if (game.players.size >= 20) return error("This race is full.");
             const name = member?.username || "You";
@@ -123,4 +144,4 @@ function register(io, socket) {
     });
 }
 
-module.exports = {register, leave, active, mark};
+module.exports = {register, leave, active, mark, getRoom: code => games.get(code)};

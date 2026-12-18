@@ -240,13 +240,13 @@ function AIDJ() {
                 <div className="aidj-hero-content">
                     <div className="aidj-hero-badge">
                         <span className="aidj-pulse-dot" />
-                        <span>NEXT-GEN MUSIC INTELLIGENCE</span>
+                        <span>PERSONAL MIX</span>
                     </div>
                     <h1 className="aidj-hero-title">
                         AI DJ <span className="aidj-title-gradient">Studio</span>
                     </h1>
                     <p className="aidj-hero-subtitle">
-                        Describe your vibe and set your duration. <strong>Track 1 starts playing instantly</strong> while AI streams individual high-fidelity tracks to match your vibe and fill your queue.
+                        Describe a mood, artist or genre. Choose how long to listen and Echo will build your queue.
                     </p>
                 </div>
 

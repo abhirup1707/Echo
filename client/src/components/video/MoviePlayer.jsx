@@ -384,6 +384,7 @@ function MoviePlayer() {
                                 }
                             }}
                             onLoadedMetadata={() => {
+                                if (roomCode) socket.emit("sync-movie", {roomCode});
                                 if (videoRef.current) {
                                     setDuration(videoRef.current.duration);
                                 }

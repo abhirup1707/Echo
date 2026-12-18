@@ -1,3 +1,4 @@
+import {mediaClock} from "../../utils/mediaClock";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { SessionContext } from "../../context/SessionContext";
@@ -10,7 +11,7 @@ import "./FloatingVideoPlayer.css";
 
 function FloatingVideoPlayer() {
     const {
-        currentVideo,
+        currentVideo, roomCode,
         pauseVideo,
         resumeVideo,
         stopVideo,
@@ -39,6 +40,16 @@ function FloatingVideoPlayer() {
         }
 
         let isMounted = true;
+        function align(player) {
+            isRemoteSyncRef.current = true;
+            mediaClock(roomCode, "video", currentVideo.videoId, state => {
+                if (!isMounted || playerRef.current !== player) return;
+                if (state) player.seekTo(state.time,true);
+                if (state && !state.playing) player.pauseVideo();
+                else player.playVideo();
+                setTimeout(() => { if (isMounted) isRemoteSyncRef.current = false; }, 700);
+            });
+        }
 
         function applyIframePermissions() {
             try {
@@ -61,7 +72,7 @@ function FloatingVideoPlayer() {
             if (playerRef.current && typeof playerRef.current.loadVideoById === "function") {
                 try {
                     playerRef.current.loadVideoById(currentVideo.videoId);
-                    playerRef.current.playVideo();
+                    align(playerRef.current);
                     applyIframePermissions();
                     return;
                 } catch (e) {}
@@ -72,7 +83,7 @@ function FloatingVideoPlayer() {
                 height: "100%",
                 videoId: currentVideo.videoId,
                 playerVars: {
-                    autoplay: 1,
+                    autoplay: 0,
                     controls: 1,       // Official native YouTube controls (official settings gear, quality selector, fullscreen)
                     fs: 1,             // Official native YouTube fullscreen button
                     rel: 0,
@@ -86,13 +97,10 @@ function FloatingVideoPlayer() {
                     onReady: (event) => {
                         if (!isMounted) return;
                         applyIframePermissions();
-                        try {
-                            event.target.playVideo();
-                        } catch (e) {}
+                        align(event.target);
                     },
                     onStateChange: (event) => {
-                        if (!isMounted) return;
-                        if (isRemoteSyncRef.current) return;
+                        if (playerRef.current !== event.target || isRemoteSyncRef.current) return;
 
                         // Synchronize official YouTube player state with the room
                         if (window.YT && event.data === window.YT.PlayerState.PLAYING) {
@@ -126,13 +134,13 @@ function FloatingVideoPlayer() {
                     initPlayer();
                 }
             }, 200);
-            return () => clearInterval(checkYt);
+            return () => {isMounted = false;clearInterval(checkYt);};
         }
 
         return () => {
             isMounted = false;
         };
-    }, [currentVideo?.videoId]);
+    }, [currentVideo?.videoId, roomCode]);
 
     // Handle remote synchronization commands (pause, resume, seek, stop)
     useEffect(() => {

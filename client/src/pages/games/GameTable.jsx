@@ -1,3 +1,4 @@
+import MatchResult, {Audience} from "../../components/games/MatchResult";
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Bot, Play, Users } from "lucide-react";
@@ -16,10 +17,12 @@ const soloControls = {
 
 export default function GameTable({ id, Board }) {
     const game = catalog.find(item => item.id === id);
-    const { roomCode } = useContext(SessionContext);
+    const { roomCode, members } = useContext(SessionContext);
     const { profile } = useContext(ProfileContext);
     const [params] = useSearchParams();
     const solo = game.bot && params.has("solo");
+    const spectate = !solo && params.has("spectate");
+    const joined = solo || members.some(p => p.id === socket.id);
     const code = solo ? "Solo" : roomCode;
     const [state, setState] = useState(null);
     const [error, setError] = useState("");
@@ -30,12 +33,12 @@ export default function GameTable({ id, Board }) {
     useEffect(() => {
         setState(null);
         setError("");
-        if (!code) return;
+        if (!code || !joined) return;
         function join() {
             if (solo) socket.emit("solo:start", id);
             else {
-                sessionStorage.setItem("echo_active_game", path);
-                socket.emit(id+"-join", {roomCode:code, username});
+                if (!spectate) sessionStorage.setItem("echo_active_game", path);
+                socket.emit(id+"-join", {roomCode:code, username, spectate});
             }
         }
         function receive(first, second) {
@@ -57,11 +60,13 @@ export default function GameTable({ id, Board }) {
             socket.off("connect",join);
             socket.off("disconnect",disconnected);
             errors.forEach(event => socket.off(event,fail));
+            if (spectate && socket.connected) socket.emit(id+"-leave",{roomCode:code});
             if (solo && socket.connected) socket.emit("solo:leave");
         };
-    }, [id,code,path,solo,username]);
+    }, [id,code,path,solo,username,spectate,joined]);
 
     function leave(to = "/games") {
+        if (spectate) return navigate("/room");
         if (!solo) {
             sessionStorage.removeItem("echo_active_game");
             if (code) socket.emit(id+"-leave", {roomCode:code});
@@ -74,9 +79,15 @@ export default function GameTable({ id, Board }) {
         const props = { [id+"Room"]:state, socket:solo ? soloControls : socket };
         return <div className="arc-play">
             {error && <div role="alert" onClick={() => setError("")}>{error}</div>}
+            <Audience viewers={state.spectators}/>
+            {state.status === "finished" && (id === "sl" || id === "ttt") &&
+                <MatchResult title={game.title} winner={id === "sl" ? state.winner?.username : players.find(p => p.symbol === state.winner)?.username}/>}
             <Board {...props} roomCode={code} onLeave={() => leave()}/>
         </div>;
     }
+    if (spectate) return <section className="arc-lobby"><div className="arc-panel">
+        <h1>{game.title}</h1><p>{error || (state ? "Waiting for the next match" : "Joining audience…")}</p>
+        <Link to="/room" className="arc-primary">Back to room</Link></div></section>;
     return <section className="arc-lobby">
         <button className="arc-back" onClick={() => leave()}><ArrowLeft size={16}/> Mini Games</button>
         <div className="arc-panel">

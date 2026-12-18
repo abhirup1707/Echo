@@ -15,6 +15,12 @@ function getAudioContext() {
     return audioCtx;
 }
 
+// Unlock on a real gesture, before socket notifications arrive.
+if (typeof window !== "undefined") {
+    window.addEventListener("pointerdown", getAudioContext, {once:true});
+    window.addEventListener("keydown", getAudioContext, {once:true});
+}
+
 /**
  * Play a bright, upbeat two-tone chime when a peer joins the room
  */

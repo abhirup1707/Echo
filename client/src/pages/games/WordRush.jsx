@@ -1,3 +1,4 @@
+import MatchResult, {Audience} from "../../components/games/MatchResult";
 import { useContext, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Delete, Trophy, Zap, Timer, Play } from "lucide-react";
@@ -12,6 +13,7 @@ export default function WordRush() {
     const { roomCode: activeRoom, members } = useContext(SessionContext);
     const [params] = useSearchParams();
     const roomCode = params.has("solo") ? null : activeRoom;
+    const spectate = params.has("spectate");
     const [game, setGame] = useState(null);
     const [seconds, setSeconds] = useState(90);
     const [word, setWord] = useState("");
@@ -51,18 +53,18 @@ export default function WordRush() {
         }
         socket.on("rush:state", receive);
         socket.on("rush:error", setError);
-        socket.emit("rush:join", roomCode || null);
+        socket.emit("rush:join", roomCode || null, spectate);
         return () => {
             socket.off("rush:state", receive);
             socket.off("rush:error", setError);
             if (socket.connected) socket.emit("rush:leave");
         };
-    }, [roomCode, id, joined]);
+    }, [roomCode, id, joined, spectate]);
 
     const playing = game?.phase === "playing";
     const finished = game?.phase === "finished";
     const left = playing ? Math.max(0, game.deadline - now) : 0;
-    const canGuess = left > 0 && !game.score && game.guesses.length < 6;
+    const canGuess = !spectate && left > 0 && !game.score && game.guesses.length < 6;
     useEffect(() => {
         if (!playing) return;
         const timer = setInterval(() => setNow(performance.now()), 100);
@@ -99,7 +101,11 @@ export default function WordRush() {
     }
 
     return <div className="rush">
-        <Link to="/games"><ArrowLeft size={16}/> Mini Games</Link>
+        <Link to={spectate ? "/room" : "/games"}><ArrowLeft size={16}/> {spectate ? "Room" : "Mini Games"}</Link>
+        <Audience viewers={game?.spectators}/>
+        {finished && game.players[0]?.score > 0 && <MatchResult title="Word Rush"
+            winner={game.players.filter(p=>p.score===game.players[0].score).map(p=>p.name).join(" & ")}
+            detail={game.players[0].score+" points"}/>}
         {!game ? <p role="status">{error || "Connecting to Word Rush…"}</p> :
         <div className="rush-layout">
             <section className="rush-stage">
@@ -109,7 +115,13 @@ export default function WordRush() {
                     </strong>
                 </header>
                 {playing && <div className="rush-track"><div style={{width: left / (game.seconds * 10) + "%"}}/></div>}
-                {!playing ? <div className={finished ? "rush-lobby recap" : "rush-lobby"}>
+                {game.watching ? <>
+                    <p role="status">{error || (finished ? "The word was "+game.answer : "Spectating · Live attempts")}</p>
+                    <div className="rush-observe">{game.boards.map(board => <div key={board.id}>
+                        <strong>{game.players.find(p=>p.id===board.id)?.name}</strong>
+                        {board.rows.map((row,i)=><div className="rush-row" key={i}>{row.map((mark,j)=><b className={mark} key={j}/>)}</div>)}
+                    </div>)}</div>
+                </> : !playing ? <div className={finished ? "rush-lobby recap" : "rush-lobby"}>
                     <div className="rush-row">{[...(finished ? game.answer : "QUICK")].map((letter,i) =>
                         <b key={i} className={finished ? (game.score ? "hit" : "") : ["hit","near","","","hit"][i]}>{letter}</b>)}</div>
                     <h2>{finished ? (game.score ? "+" + game.score + " points" : "Round over") : "Beat the clock"}</h2>

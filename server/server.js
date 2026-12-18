@@ -46,6 +46,7 @@ const io = new Server(server, {
 
 io.on("connection", (socket) => {
 
+    require("./games/RoomGames").register(io, socket);
     registerSessionHandlers(io, socket);
 
     registerScribbleEvents(io, socket);

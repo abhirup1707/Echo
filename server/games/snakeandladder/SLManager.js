@@ -74,14 +74,14 @@ function getPublicRoom(room) {
 function resetSLGame(room) {
     if (!room) return;
     if (room.spectators && room.spectators.length > 0) {
-        while (room.players.length < 6 && room.spectators.length > 0) {
-            const nextS = room.spectators.shift();
+        while (room.players.length < 6 && room.spectators.some(s => !s.watchOnly)) {
+            const nextS = room.spectators.splice(room.spectators.findIndex(s => !s.watchOnly), 1)[0];
             if (!room.players.some(p => p.id === nextS.id)) {
                 room.players.push({
                     id: nextS.id,
                     username: nextS.username,
                     position: 0,
-                    color: PLAYER_COLORS[room.players.length]
+                    color: PLAYER_COLORS.find(color => !room.players.some(p=>p.color === color))
                 });
             }
         }

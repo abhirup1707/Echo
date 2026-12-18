@@ -1,3 +1,4 @@
+import { Pencil, Trash2, Search, X, ListMusic } from "lucide-react";
 import { useContext, useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import PlaylistContext from "../context/PlaylistContext";
@@ -235,7 +236,7 @@ function Playlist() {
                                         setEditing(true);
                                     }}
                                 >
-                                    ✏️
+                                    <Pencil size={17}/>
                                 </button>
                             )}
 
@@ -300,7 +301,7 @@ function Playlist() {
                             className="playlist-search-toggle-btn"
                             onClick={() => setShowSearch(!showSearch)}
                         >
-                            {showSearch ? "✕ Close" : "🔍 Search to Add"}
+                            {showSearch ? <><X size={16}/> Close</> : <><Search size={16}/> Add tracks</>}
                         </button>
 
                     )}
@@ -310,7 +311,7 @@ function Playlist() {
                             className="playlist-delete-btn"
                             onClick={handleDelete}
                         >
-                            🗑 Delete
+                            <Trash2 size={15}/> Delete
                         </button>
                     ) : isCollab ? (
                         <button
@@ -433,7 +434,11 @@ function Playlist() {
 
                 <div className="playlist-empty-songs">
 
-                    <p>No songs yet. Press "Search to Add" to find songs.</p>
+                    <ListMusic size={34}/>
+                    <h2>{isRecents ? "No recent tracks" : "Add your first track"}</h2>
+                    <button className="playlist-search-toggle-btn" onClick={() => isRecents ? navigate("/search") : setShowSearch(true)}>
+                        <Search size={16}/> Find music
+                    </button>
 
                 </div>
 

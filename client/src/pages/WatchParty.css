@@ -42,20 +42,6 @@
     overflow: hidden;
 }
 
-.watch-party-top-bar::before {
-    content: "";
-    position: absolute;
-    width: 220px;
-    height: 220px;
-    top: -100px;
-    right: -60px;
-    background: #7c3aed;
-    opacity: 0.16;
-    border-radius: 50%;
-    filter: blur(80px);
-    pointer-events: none;
-}
-
 .watch-party-title {
     display: flex;
     align-items: center;

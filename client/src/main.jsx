@@ -7,6 +7,7 @@ import App from "./App";
 import "./index.css";
 import "./theme.css";
 import "./appearance.css";
+import "./studio.css";
 import ProfileProvider from "./context/ProfileContext";
 import MusicProvider from "./context/MusicContext";
 import SessionProvider from "./context/SessionContext";

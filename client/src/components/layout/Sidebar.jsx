@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import "./Sidebar.css";
 
-import { House, Search, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2 } from "lucide-react";
+import { House, Music2, Sparkles, Video, Tv, Users, CircleUserRound, Settings, Gamepad2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Clapperboard } from "lucide-react";
 import { SessionContext } from "../../context/SessionContext";
@@ -22,7 +22,7 @@ function Sidebar() {
         {
             name: "Music",
             path: "/search",
-            icon: <Search />
+            icon: <Music2 />
         },
         {
             name: "AI DJ",
@@ -46,7 +46,7 @@ function Sidebar() {
             hasDot: Boolean(activeStream)
         },
         {
-            name: "Session",
+            name: "Room",
             path: "/room",
             icon: <Users />,
             hasDot: hasUnreadChat

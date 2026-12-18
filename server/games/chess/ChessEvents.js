@@ -1,12 +1,10 @@
 const {
     createRoom,
     getRoom,
-    deleteRoom,
     getLegalMoves,
     makeChessMove,
     getPublicChessRoom,
     resetChessGame,
-    rooms
 } = require("./ChessManager");
 const { notifyGameActivity } = require("../GameStatusTracker");
 
@@ -17,13 +15,18 @@ function scheduleChessAutoReset(io, room) {
         if (room.status === "checkmate" || room.status === "stalemate" || room.status === "resigned") {
             resetChessGame(room);
             io.to(`chess-${room.roomCode}`).emit("chess-room", getPublicChessRoom(room));
+            notifyGameActivity(io, room.roomCode);
         }
     }, 7000);
 }
 
 function registerChessEvents(io, socket) {
     // JOIN CHESS
-    socket.on("chess-join", ({ roomCode, username }) => {
+    socket.on("chess-join", ({ roomCode, username, spectate }) => {
+        if (spectate && !getRoom(roomCode)?.players.length) {
+            socket.emit("chess-error", {message:"This match has ended."});
+            return;
+        }
         let room = getRoom(roomCode);
         if (!room) {
             room = createRoom(roomCode);
@@ -33,21 +36,22 @@ function registerChessEvents(io, socket) {
         const existingSpectator = room.spectators?.find(s => s.id === socket.id);
 
         if (!existingPlayer) {
-            if (room.players.length >= 2 || room.status === "playing") {
+            if (spectate || room.players.length >= 2 || room.status === "playing") {
                 // Enter Spectate / Waiting Mode
                 if (!room.spectators) room.spectators = [];
                 if (!existingSpectator) {
                     room.spectators.push({
                         id: socket.id,
-                        username: username || "Spectator"
+                        username: username || "Spectator", watchOnly: Boolean(spectate)
                     });
                 }
                 socket.join(`chess-${roomCode}`);
                 io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
-                notifyGameActivity(io, roomCode);
+                notifyGameActivity(io, room.roomCode);
                 return;
             }
             const color = room.players.length === 0 ? "w" : "b";
+            room.spectators = room.spectators.filter(p => p.id !== socket.id);
             room.players.push({
                 id: socket.id,
                 username,
@@ -62,7 +66,7 @@ function registerChessEvents(io, socket) {
         }
 
         io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
-        notifyGameActivity(io, roomCode);
+        notifyGameActivity(io, room.roomCode);
     });
 
     // GET LEGAL MOVES FOR PIECE
@@ -87,6 +91,7 @@ function registerChessEvents(io, socket) {
         const result = makeChessMove(room, socket.id, from, to, promotion);
         if (result.success) {
             io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
+            notifyGameActivity(io, room.roomCode);
             if (room.status === "checkmate" || room.status === "stalemate") {
                 scheduleChessAutoReset(io, room);
             }
@@ -106,6 +111,7 @@ function registerChessEvents(io, socket) {
         room.status = "resigned";
         room.winner = player.color === "w" ? "b" : "w";
         io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
+        notifyGameActivity(io, room.roomCode);
         scheduleChessAutoReset(io, room);
     });
 
@@ -116,6 +122,7 @@ function registerChessEvents(io, socket) {
         if (room.players.length >= 2) {
             room.status = "playing";
             io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
+            notifyGameActivity(io, room.roomCode);
         }
     });
 
@@ -125,6 +132,7 @@ function registerChessEvents(io, socket) {
         if (!room) return;
         resetChessGame(room);
         io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
+        notifyGameActivity(io, room.roomCode);
     });
 
     socket.on("chess-restart", ({ roomCode }) => {
@@ -132,6 +140,7 @@ function registerChessEvents(io, socket) {
         if (!room) return;
         resetChessGame(room);
         io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
+        notifyGameActivity(io, room.roomCode);
     });
 
     socket.on("chess-reset", ({ roomCode }) => {
@@ -139,60 +148,7 @@ function registerChessEvents(io, socket) {
         if (!room) return;
         resetChessGame(room);
         io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
-    });
-
-    // LEAVE CHESS
-    socket.on("chess-leave", ({ roomCode }) => {
-        const room = getRoom(roomCode);
-        if (!room) return;
-
-        room.players = room.players.filter(p => p.id !== socket.id);
-        if (room.spectators) {
-            room.spectators = room.spectators.filter(s => s.id !== socket.id);
-        }
-        socket.leave(`chess-${roomCode}`);
-
-        if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-            if (room.autoResetTimer) clearTimeout(room.autoResetTimer);
-            deleteRoom(roomCode);
-            notifyGameActivity(io, roomCode);
-            return;
-        }
-
-        if (room.players.length < 2) {
-            resetChessGame(room);
-        }
-
-        io.to(`chess-${roomCode}`).emit("chess-room", getPublicChessRoom(room));
-        notifyGameActivity(io, roomCode);
-    });
-
-    // DISCONNECT
-    socket.on("disconnect", () => {
-        Object.values(rooms).forEach(room => {
-            const wasPlayer = room.players.some(p => p.id === socket.id);
-            const wasSpectator = room.spectators && room.spectators.some(s => s.id === socket.id);
-            if (!wasPlayer && !wasSpectator) return;
-
-            room.players = room.players.filter(p => p.id !== socket.id);
-            if (room.spectators) {
-                room.spectators = room.spectators.filter(s => s.id !== socket.id);
-            }
-
-            if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-                if (room.autoResetTimer) clearTimeout(room.autoResetTimer);
-                deleteRoom(room.roomCode);
-                notifyGameActivity(io, room.roomCode);
-                return;
-            }
-
-            if (room.players.length < 2) {
-                resetChessGame(room);
-            }
-
-            io.to(`chess-${room.roomCode}`).emit("chess-room", getPublicChessRoom(room));
-            notifyGameActivity(io, room.roomCode);
-        });
+        notifyGameActivity(io, room.roomCode);
     });
 }
 

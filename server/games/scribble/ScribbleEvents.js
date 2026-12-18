@@ -86,6 +86,7 @@ function getPublicRoom(room, socketId = null) {
         phase: room.phase,
 
         players: room.players,
+        spectators: room.spectators || [],
 
         drawer: room.drawer,
 
@@ -156,8 +157,11 @@ function getPublicRoom(room, socketId = null) {
 // =========================================================
 
 function emitRoomState(io, room) {
-
-    room.players.forEach(player => {
+    if (room.reported !== room.phase) {
+        room.reported = room.phase;
+        notifyGameActivity(io, room.roomCode);
+    }
+    [...room.players, ...(room.spectators || [])].forEach(player => {
 
         io.to(player.id).emit(
             "scribble-room",
@@ -628,7 +632,7 @@ function registerScribbleEvents(io, socket) {
 
     socket.on(
         "scribble-join",
-        ({ roomCode, username }) => {
+        ({ roomCode, username, spectate }) => {
 
             if (!roomCode || !username) {
 
@@ -641,6 +645,17 @@ function registerScribbleEvents(io, socket) {
                 getScribbleRoom(roomCode);
 
 
+            if (spectate && !room?.players.length) return socket.emit("scribble-error", "Match ended.");
+            if (room) {
+                room.spectators = (room.spectators || []).filter(p => p.id !== socket.id);
+                if (spectate && !room.players.some(p => p.id === socket.id)) {
+                    room.spectators.push({id:socket.id, username});
+                    socket.join(roomCode+"-scribble");
+                    emitRoomState(io,room);
+                    emitScribbleStatus(io,room);
+                    return;
+                }
+            }
             if (!room) {
 
                 room = createScribbleRoom(
@@ -651,79 +666,10 @@ function registerScribbleEvents(io, socket) {
             }
 
 
-            let player =
-                room.players.find(
-                    existingPlayer =>
-                        existingPlayer.username ===
-                        username
-                );
-
-
-            /*
-                Reconnection:
-                Update old socket ID to new socket ID.
-            */
-
-            if (player) {
-
-                const oldId = player.id;
-
-                player.id = socket.id;
-
-
-                if (room.host === oldId) {
-
-                    room.host = socket.id;
-
-                }
-
-
-                if (room.drawer === oldId) {
-
-                    room.drawer = socket.id;
-
-                }
-
-
-                if (
-                    oldId !== socket.id &&
-                    room.scores[oldId] !== undefined
-                ) {
-
-                    room.scores[socket.id] =
-                        room.scores[oldId];
-
-                    delete room.scores[oldId];
-
-                }
-
-
-                room.correctGuessers =
-                    (
-                        room.correctGuessers || []
-                    ).map(id =>
-                        id === oldId
-                            ? socket.id
-                            : id
-                    );
-
-            } else {
-
-                player = {
-
-                    id: socket.id,
-
-                    username
-
-                };
-
-
-                room.players.push(player);
-
+            if (!room.players.some(p => p.id === socket.id)) {
+                room.players.push({id:socket.id,username});
                 room.scores[socket.id] = 0;
-
             }
-
 
             socket.join(
                 `${roomCode}-scribble`
@@ -1522,7 +1468,7 @@ function endCurrentTurn(io, room) {
             );
 
 
-        if (!latestRoom) return;
+        if (latestRoom !== room) return;
 
 
         if (
@@ -1657,7 +1603,19 @@ function removePlayerFromRoom(
         );
 
 
-    if (!leavingPlayer) return;
+    if (!leavingPlayer) {
+        if (!room.spectators?.some(p => p.id === socket.id)) return;
+        room.spectators = room.spectators.filter(p => p.id !== socket.id);
+        socket.leave(room.roomCode+"-scribble");
+        emitRoomState(io,room);
+        emitScribbleStatus(io,room);
+        return;
+    }
+    const index = room.players.indexOf(leavingPlayer);
+    const oldIndex = room.players.findIndex(p => p.id === room.drawer);
+    if (room.started) {
+        room.turnIndex = (room.round - 1) * (room.players.length - 1) + Math.max(0, oldIndex - Number(index < oldIndex));
+    }
 
 
     const wasDrawer =
@@ -1692,23 +1650,17 @@ function removePlayerFromRoom(
     emitScribbleStatus(io, room);
 
 
-    /*
-        No players remain.
-        Stop the timer.
-    */
-
-    if (
-        room.players.length === 0
-    ) {
-
-        stopChoosingTimer(
-            room.roomCode
-        );
-
+    if (!room.players.length) {
+        stopChoosingTimer(room.roomCode);
+        room.phase = "lobby";
+        room.started = false;
+        room.drawer = null;
+        room.canvas = [];
+        emitRoomState(io,room);
+        io.in(room.roomCode+"-scribble").socketsLeave(room.roomCode+"-scribble");
+        require("./ScribbleManager").deleteScribbleRoom(room.roomCode);
         return;
-
     }
-
 
     /*
         Transfer host.
@@ -1728,15 +1680,21 @@ function removePlayerFromRoom(
         Drawer left during the game.
     */
 
-    if (wasDrawer) {
+    if (room.started && room.players.length === 1) {
+        stopChoosingTimer(room.roomCode);
+        Object.assign(room,{started:false,phase:"finished",drawer:null,currentWord:null});
+        emitRoomState(io,room);
+        return;
+    }
+    if (wasDrawer && room.started && room.phase !== "reveal") {
 
         stopChoosingTimer(
             room.roomCode
         );
 
 
-        room.drawer =
-            room.players[0].id;
+        room.drawer = room.players[index % room.players.length].id;
+        room.turnIndex = (room.round - 1) * room.players.length + index % room.players.length;
 
         room.phase =
             "choosing";
@@ -1789,3 +1747,5 @@ function removePlayerFromRoom(
 
 
 module.exports = registerScribbleEvents;
+
+module.exports.removePlayer = removePlayerFromRoom;

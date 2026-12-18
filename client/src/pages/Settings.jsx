@@ -42,16 +42,18 @@ function Settings() {
         );
         if (!confirmReset) return;
         localStorage.removeItem("echo-profile");
+        for (const kind of ["music", "videos"]) localStorage.removeItem("echo:recent:" + kind + ":" + profile.username);
+        sessionStorage.removeItem("echo_search_tab_cache:" + profile.username);
         window.location.reload();
     }
 
     return (
         <div className="settings-page">
             <div className="settings-header">
-                <span className="settings-badge">PREFERENCES & ACCOUNT</span>
-                <h1>App Settings</h1>
+                <span className="settings-badge">YOUR ECHO</span>
+                <h1>Settings</h1>
                 <p className="settings-subtitle">
-                    Personalize your identity, playback preferences, and audio profile.
+                    Manage your profile, audio and playback.
                 </p>
             </div>
 

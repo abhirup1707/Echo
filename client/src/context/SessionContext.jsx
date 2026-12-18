@@ -182,7 +182,9 @@ socket.on("movie-changed",(movie)=>{
 
         socket.on("kicked-from-room", ({ roomCode: kickedCode, reason }) => {
             console.warn("Kicked from room:", kickedCode, reason);
+            playLeaveSound();
             localStop();
+            sessionStorage.removeItem("echo_active_game");
             localStorage.removeItem("echo_active_room_code");
             sessionStorage.removeItem("echo_auto_join_room");
             sessionStorage.removeItem("echoRoomCode");
@@ -258,7 +260,19 @@ socket.on("movie-changed",(movie)=>{
         setHasUnreadChat(false);
     };
 
-    // Play chime when members join or leave the room
+    useEffect(() => {
+        if (!roomCode) {
+            sessionStorage.removeItem("echo_active_game");
+            return;
+        }
+        const departed = data => {
+            if (data.roomCode === roomCode && data.id !== socket.id) playLeaveSound();
+        };
+        socket.on("member-departed", departed);
+        return () => socket.off("member-departed", departed);
+    }, [roomCode]);
+
+    // Joining chime is based on the roster. Departures are explicit events.
     useEffect(() => {
         if (!roomCode) {
             prevMembersCountRef.current = null;
@@ -274,8 +288,7 @@ socket.on("movie-changed",(movie)=>{
 
         if (members.length > prevMembersCountRef.current) {
             playJoinSound();
-        } else if (members.length < prevMembersCountRef.current) {
-            playLeaveSound();
+
         }
 
         prevMembersCountRef.current = members.length;
@@ -585,6 +598,12 @@ function sendMessage(text) {
 
 // Call this whenever a room is successfully created or joined
 function recordSession(room) {
+    if (!room) {
+        setCurrentMovie(null);
+        setVideoSyncCommand(null);
+        setSongSyncCommand(null);
+        setHasUnreadChat(false);
+    }
 
     setMessages([]);
 

@@ -17,14 +17,7 @@ export default function SpectatorBanner({ gameTitle = "Match", isFinished = fals
                         <span className="spectator-status live">Ongoing {gameTitle} in Progress</span>
                     )}
                 </div>
-                <div className="spectator-banner-subtitle">
-                    <span className="spectator-spinner" />
-                    {isFinished ? (
-                        <span>Auto-entering Start Game page for next round...</span>
-                    ) : (
-                        <span>Waiting sign: Entering Start Game lobby once this match ends</span>
-                    )}
-                </div>
+                <div className="spectator-banner-subtitle">Watching live · Read only</div>
             </div>
 
             {onExit && (

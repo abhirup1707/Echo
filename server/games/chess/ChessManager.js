@@ -459,8 +459,8 @@ function resetChessGame(room) {
     }
     // If waiting spectators exist, rotate them in if players.length < 2
     if (room.spectators && room.spectators.length > 0) {
-        while (room.players.length < 2 && room.spectators.length > 0) {
-            const nextS = room.spectators.shift();
+        while (room.players.length < 2 && room.spectators.some(s => !s.watchOnly)) {
+            const nextS = room.spectators.splice(room.spectators.findIndex(s => !s.watchOnly), 1)[0];
             if (!room.players.some(p => p.id === nextS.id)) {
                 const color = room.players.length === 0 ? "w" : "b";
                 room.players.push({

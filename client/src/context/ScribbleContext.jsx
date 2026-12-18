@@ -3,7 +3,7 @@ import {
     useContext,
     useEffect,
     useState,
-    useCallback
+    useRef, useCallback
 } from "react";
 
 import socket from "../socket";
@@ -44,33 +44,25 @@ export function ScribbleProvider({
     ] = useState(false);
 
 
-    const joinScribble = useCallback(() => {
+    const intent = useRef(null);
+    const joinScribble = useCallback((spectate = false) => {
+        if (!roomCode || !profile?.username) return;
+        intent.current = {roomCode,username:profile.username,spectate};
+        socket.emit("scribble-join",intent.current);
+    },[roomCode,profile?.username]);
 
-        if (!roomCode) return;
-
-        if (!profile?.username) return;
-
-        socket.emit(
-            "scribble-join",
-            {
-
-                roomCode,
-
-                username:
-                    profile.username
-
-            }
-        );
-
-    }, [
-        roomCode,
-        profile?.username
-    ]);
-
+    useEffect(() => {
+        if (intent.current?.roomCode !== roomCode) {
+            intent.current = null;
+            setJoined(false);
+            setScribbleRoom(null);
+        }
+    },[roomCode]);
 
     const leaveScribble =
         useCallback(() => {
 
+            intent.current = null;
             if (!roomCode) return;
 
             socket.emit(
@@ -96,6 +88,7 @@ export function ScribbleProvider({
                 room
             );
 
+            if (!intent.current || room.roomCode !== roomCode) return;
             setScribbleRoom(room);
 
             setJoined(true);
@@ -111,28 +104,10 @@ export function ScribbleProvider({
 
 
         function handleReconnect() {
-
-            if (
-                roomCode &&
-                profile?.username
-            ) {
-
-                socket.emit(
-                    "scribble-join",
-                    {
-
-                        roomCode,
-
-                        username:
-                            profile.username
-
-                    }
-                );
-
+            if (intent.current?.roomCode === roomCode && roomCode) {
+                socket.emit("scribble-join",intent.current);
             }
-
         }
-
 
         socket.on(
             "scribble-room",

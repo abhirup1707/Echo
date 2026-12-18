@@ -64,8 +64,8 @@ function getPublicRoom(room) {
 function resetTTTRoom(room) {
     if (!room) return;
     if (room.spectators && room.spectators.length > 0) {
-        while (room.players.length < 2 && room.spectators.length > 0) {
-            const nextS = room.spectators.shift();
+        while (room.players.length < 2 && room.spectators.some(s => !s.watchOnly)) {
+            const nextS = room.spectators.splice(room.spectators.findIndex(s => !s.watchOnly), 1)[0];
             if (!room.players.some(p => p.id === nextS.id)) {
                 const symbol = room.players.length === 0 ? "X" : "O";
                 room.players.push({

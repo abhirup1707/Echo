@@ -78,10 +78,11 @@ function Home() {
             {/* ── HERO BANNER ── */}
             <div className="home-hero-banner">
                 <div className="home-hero-content">
-                    <div className="home-hero-badge"><AudioLines size={19}/> ECHO SOCIAL</div>
+                    <div className="home-hero-badge"><AudioLines size={19}/> {roomCode ? "ROOM " + roomCode : "ECHO SOCIAL"}</div>
                     <h1 className="home-title">{greeting}, <span className="home-username">{profile.username || "Friend"}</span></h1>
                     <p className="home-hero-subtitle">Listen, watch, and play with friends.</p>
                     <button className="hero-room" onClick={()=>navigate("/room")}><Users size={18}/>{roomCode ? "Back to room" : "Start or join a room"}<ArrowUpRight size={17}/></button>
+                    {recentSongs.length > 0 && <button className="home-explore" onClick={()=>navigate("/search")}><Headphones size={17}/>Find music</button>}
                 </div>
             </div>
 
@@ -94,7 +95,7 @@ function Home() {
                 ].map(([path, Icon, name, detail, style])=>
                     <button key={path} className={style} onClick={()=>navigate(path)}>
                         <Icon size={23}/><ArrowUpRight size={16}/>
-                        <strong>{name}</strong><small>{detail}</small>
+                        <strong>{name}</strong><small>{detail}</small><span className="shortcut-art" aria-hidden="true"><Icon/></span>
                     </button>)}
             </nav>
 

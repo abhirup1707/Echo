@@ -26,19 +26,6 @@
     overflow: hidden;
 }
 
-.playlist-header::before {
-    content: "";
-    position: absolute;
-    top: -60px;
-    right: -40px;
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, transparent 70%);
-    filter: blur(60px);
-    pointer-events: none;
-}
-
 .playlist-back-btn {
     padding: 9px 16px;
     background: rgba(255, 255, 255, 0.08);
@@ -424,3 +411,21 @@
         justify-content: center;
     }
 }
+
+.playlist-page :is(.playlist-search-toggle-btn,.playlist-delete-btn) {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+}
+.playlist-empty-songs {
+    display:grid;
+    justify-items:center;
+    gap:16px;
+    padding:46px 16px;
+    background:var(--studio-surface);
+    border:1px solid var(--card-border);
+    border-radius:22px;
+}
+.playlist-empty-songs>svg {color:var(--accent);}
+.playlist-empty-songs h2 {font-size:21px;letter-spacing:-.04em;}
+.playlist-empty-songs .playlist-search-toggle-btn {background:var(--primary-gradient);color:white;}

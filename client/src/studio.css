@@ -1,0 +1,170 @@
+/* Shared surfaces for the app shell and page headers */
+:root {
+    --panel-edge: inset 0 1px #ffffff0e, 0 12px 36px #0002;
+    --studio-surface: linear-gradient(115deg, color-mix(in srgb,var(--ink) 64%,var(--surface)),var(--surface) 83%);
+    --studio-banner: radial-gradient(ellipse at 90% -50%,color-mix(in srgb,var(--action) 64%,transparent),transparent 74%),var(--studio-surface);
+}
+#root .sidebar {background:linear-gradient(165deg,var(--surface),var(--bg-main) 85%);scrollbar-width:thin;}
+#root .sidebar .logo {letter-spacing:-.05em;margin-bottom:24px;}
+#root .sidebar .logo img {filter:drop-shadow(0 5px 13px color-mix(in srgb,var(--action) 60%,transparent));}
+#root .sidebar-menu a {border-radius:15px;font-weight:600;letter-spacing:-.01em;}
+#root .sidebar-menu .active-link {box-shadow:inset 0 1px #ffffff17,0 6px 16px #0002;}
+#root .sidebar-menu a[href="/profile"] {margin-top:12px;}
+#root .navbar {border-bottom:1px solid var(--card-border);}
+#root .nav-find {background:color-mix(in srgb,var(--ink) 65%,transparent);color:var(--text-secondary);border-radius:30px;}
+#root .mobile-nav,#root .bottom-player {box-shadow:0 -5px 30px #0003;border-color:var(--card-border);}
+#root .player-controls-row .play-pause-btn {background:var(--primary-gradient);box-shadow:0 0 20px color-mix(in srgb,var(--action) 45%,transparent);}
+.echo-label {display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--soft);text-transform:uppercase;}
+#root .main-content :is(.settings-header,.watch-party-top-bar,.room-top,.arc-top,.playlist-header,.aidj-hero,.profile-header) {
+    position:relative;isolation:isolate;
+    background:var(--studio-banner);border:1px solid var(--card-border); border-radius:26px;
+    box-shadow:var(--panel-edge);padding:clamp(20px,2.4vw,38px);
+}
+:is(.settings-header,.watch-party-top-bar,.room-top,.arc-top,.playlist-header,.profile-header,.join-session-header)::before {
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;
+    background:url("./assets/spectrum.svg") right center / 66% 100% no-repeat;
+    opacity:.56;filter:hue-rotate(var(--sky));mask-image:linear-gradient(90deg,transparent 35%,black);
+}
+#root :is(.profile-page,.settings-page,.watch-party-page,.room-page,.arc-library,.playlist-page) h1 {letter-spacing:-.05em;line-height:1.16;overflow-wrap:anywhere;}
+#root .main-content :is(.profile-card,.settings-card,.room-card,.watch-party-empty-card,.watch-party-host-prompt-card,.feature-item-card,.game-card,.stat-box,.mh-gateway-card,.aidj-console-card,.home-modal,.home-empty,.home-playlist-card,.song-card,.video-card) {
+    box-shadow:var(--panel-edge);border:1px solid var(--card-border);border-radius:22px;
+    background:var(--studio-surface);
+}
+#root .main-content :is(.home-playlist-card,.song-card,.video-card,.game-card,.feature-item-card):hover {border-color:var(--accent);}
+#root .main-content :is(.settings-card,.profile-card,.watch-party-host-prompt-card,.room-card,.feature-item-card) h2 {letter-spacing:-.03em;}
+#root :is(.settings-save-btn,.settings-action-btn.primary,.profile-change-avatar-btn,.start-stream-action-btn,.watch-party-primary-btn,.hero-room,.join-session-btn.create-btn) {
+    background:var(--primary-gradient);color:white;box-shadow:inset 0 1px #ffffff36,0 6px 18px #0002;border-radius:14px;
+}
+#root :is(.hero-room,.home-explore,.room-invites button,.room-find,.profile-card-header h2,.room-card:not(.join-session-card) h2,.join-session-btn) {display:inline-flex;gap:8px;align-items:center;}
+#root :is(.profile-card-header h2,.room-card h2) svg {color:var(--accent);flex-shrink:0;}
+/* Home */
+#root .home-hero-banner {padding:clamp(26px,3.3vw,54px);box-shadow:var(--panel-edge);}
+#root .home-title {letter-spacing:-.055em;overflow-wrap:anywhere;}
+#root .home-hero-banner::before {background-size:76% auto;}
+#root .home-hero-banner::after {background:linear-gradient(90deg,var(--ink) 25%,transparent 89%),linear-gradient(transparent 25%,#07031373);}
+.home-explore {background:#0b08185e;color:white;border:1px solid #ffffff47;border-radius:14px;margin-left:10px;padding:11px 16px;font-size:14px;font-weight:650;}
+.home-explore:hover {background:var(--ink);}
+#root .echo-shortcuts button {border-radius:21px;box-shadow:var(--panel-edge);}
+#root .echo-shortcuts button:before {opacity:.32;}
+.shortcut-art {position:absolute;right:-9px;bottom:-15px;z-index:-1;opacity:.26;transform:rotate(-14deg);transition:transform .3s;}
+.shortcut-art svg {width:92px;height:92px;stroke-width:1.3;}
+.echo-shortcuts button:hover .shortcut-art {transform:rotate(0deg) translateY(-6px);}
+#root .home-section-title {letter-spacing:-.04em;}
+#root .home-empty {background:var(--studio-banner);}
+#root .library-art {background:var(--primary-gradient);color:white;box-shadow:inset 0 1px #fff3,0 5px 20px #0004;}
+/* Profile, preferences and shared viewing */
+#root .settings-page,#root .profile-page {max-width:1040px;margin-inline:auto;}
+#root .settings-header {text-align:left;}
+#root .settings-badge {background:none;border:none;color:var(--soft);padding:0;letter-spacing:.16em;}
+#root .settings-subtitle {margin:6px 0 0;}
+#root .settings-card.danger {border-color:#fc858742;}
+#root .settings-input-group input,#root .host-stream-title-input {background:var(--bg-main);border-color:var(--card-border);color:white;}
+#root .settings-input-group input:focus,#root .host-stream-title-input:focus {border-color:var(--accent);}
+#root .settings-toggle-row {border-color:var(--card-border);}
+#root .settings-switch input:checked + .slider {background:var(--action);}
+#root .profile-header {overflow:hidden;}
+#root .profile-header::before {opacity:.8;}
+#root .profile-header h1 {margin:10px 0;}
+#root .profile-main-avatar {box-shadow:0 0 0 5px var(--surface),0 0 0 7px var(--accent),0 8px 35px #0006;}
+#root .profile-badge-row {margin:8px 0 18px;}
+#root .profile-role-pill {background:var(--ink);color:var(--soft);border-color:var(--card-border);}
+#root .stat-box {padding:20px 10px;}
+#root .stat-box h2 {color:var(--soft);font-size:clamp(24px,3.5vw,42px);}
+#root .profile-card .recent-song {background:color-mix(in srgb,var(--bg-main) 55%,transparent);border:1px solid var(--card-border);}
+#root .watch-party-empty-card {background:radial-gradient(ellipse at 50% 0,var(--ink),transparent 78%),var(--surface);padding:clamp(28px,4vw,64px) 22px;}
+#root :is(.empty-icon-glow,.host-icon-squircle,.feature-icon) {color:var(--soft);background:var(--ink);border:1px solid var(--card-border);}
+#root .watch-party-top-bar {flex-wrap:wrap;gap:15px;}
+#root .watch-party-title h1 {font-size:clamp(28px,3.4vw,48px);}
+#root .watch-party-title .title-icon {color:var(--soft);}
+#root .watch-party-subtitle {color:var(--text-secondary);}
+#root .watch-party-page:not(.theater-mode-active) .watch-party-main-content {margin-top:18px;}
+#root .main-content .mh-gateway-card {background:radial-gradient(ellipse at top,var(--ink),transparent 75%),var(--surface);border-radius:30px;}
+#root .arc-top {gap:16px;flex-wrap:wrap;}
+#root .arc-tabs {background:var(--bg-main);border-color:var(--card-border);}
+#root .arc-tabs button[aria-pressed=true] {background:var(--primary-gradient);}
+#root .playlist-header {margin-bottom:24px;}
+/* Rooms */
+#root .room-page {gap:18px;}
+#root .room-top {display:flex;flex-wrap:wrap;gap:18px;padding:20px 24px;}
+#root .room-top::before {width:auto;height:auto;transform:none;animation:none;filter:hue-rotate(var(--sky));}
+.room-title {min-width:0;}
+#root .room-title h1 {letter-spacing:.045em;}
+.room-invites {display:flex;gap:8px;flex-wrap:wrap;}
+.room-invites button,.room-find {background:var(--ink);border:1px solid var(--card-border);color:white;font-size:13px;font-weight:650;border-radius:12px;padding:10px 12px;}
+.room-invites button:first-child {background:var(--primary-gradient);}
+.room-invites button:hover,.room-find:hover {border-color:var(--accent);}
+#root .member-name-row {flex-wrap:wrap;overflow-wrap:anywhere;}
+#root .room-queue-header {gap:8px;flex-wrap:wrap;}
+#root .room-music-section {grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));}
+#root .room-card.join-session-card {width:min(100%,560px);margin:clamp(12px,5vh,62px) auto;padding:clamp(18px,3vw,36px);overflow:hidden;}
+.join-session-header {position:relative;isolation:isolate;}
+.join-session-header::before {inset:-40px;opacity:.25;}
+#root .join-session-badge {background:var(--ink);color:var(--soft);border:1px solid var(--card-border);letter-spacing:.14em;}
+#root .join-session-header h2 {font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;}
+#root .join-session-user-box,#root .join-session-input {background:var(--bg-main);border:1px solid var(--card-border);}
+#root .join-session-input:focus {border-color:var(--accent);}
+#root .join-session-btn {justify-content:center;}
+#root .join-session-btn.join-btn {background:var(--ink);border-color:var(--card-border);}
+@media(max-width:760px) {
+    #root .home-hero-banner {padding:20px;}
+    #root .home-hero-banner::before {background-size:cover;}
+    #root .home-hero-banner::after {background:linear-gradient(90deg,#090414db,transparent),linear-gradient(transparent,#080313ab);}
+    #root .home-title {max-width:100%;font-size:clamp(26px,7vw,34px);}
+    #root .home-explore {display:none;}
+    #root .profile-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+    #root .profile-stats .stat-box {padding:14px 6px;border-radius:16px;}
+    #root .stat-box span {font-size:11px;}
+    #root .profile-card-header {flex-wrap:wrap;gap:8px;}
+    #root .profile-card-header h2 {font-size:17px;}
+    #root .watch-party-top-bar {align-items:start;}
+    #root .settings-card-header {gap:12px;}
+    #root .settings-icon {flex:none;}
+    #root .settings-card h2 {font-size:18px;}
+}
+[data-theme=black] :is(.settings-header,.watch-party-top-bar,.room-top,.arc-top,.playlist-header,.profile-header,.join-session-header)::before {filter:grayscale(1);}
+/* Room identity and media previews */
+.lobby-orbit {display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:18px;position:relative;}
+.lobby-orbit::before {content:"";position:absolute;z-index:-1;width:210px;height:36px;transform:rotate(-7deg);border-radius:50%;border:1px solid var(--accent);}
+.lobby-orbit img {box-shadow:0 0 36px var(--action);border-radius:17px;}
+.lobby-orbit svg {color:var(--soft);padding:9px;background:var(--ink);border-radius:50%;box-sizing:content-box;border:1px solid var(--card-border);}
+.lobby-orbit svg:first-child {transform:translateY(10px);}
+.lobby-orbit svg:last-child {transform:translateY(-10px);}
+#root .aidj-ambient-glow {max-width:85%;}
+#root .aidj-hero-badge {background:var(--ink);color:var(--soft);border-color:var(--card-border);}
+#root .aidj-hero-title {letter-spacing:-.05em;}
+#root .watch-party-empty-card {margin:16px auto;}
+.party-preview {
+    width:min(300px,92%);aspect-ratio:2.45;margin:0 0 26px;position:relative;
+    border:3px solid var(--ink);box-shadow:0 0 0 1px var(--accent),0 8px 40px #0006;
+    background:url("./assets/dusk.webp") center 48% / cover;border-radius:14px;filter:hue-rotate(var(--sky));
+}
+.party-preview svg {box-sizing:content-box;padding:12px;border-radius:16px;background:var(--primary-gradient);position:absolute;right:-12px;bottom:-10px;box-shadow:0 8px 20px #0006;}
+#root .movie-hall-page:has(.mh-gateway-card) {background:none;min-height:0;padding-block:20px 100px;}
+.screen-preview {width:min(340px,100%);position:relative;display:grid;justify-items:center;gap:3px;padding-top:6px;}
+.screen-preview div {
+    width:72%;height:66px;display:grid;place-items:center;border-radius:50% 50% 8px 8px / 14% 14% 6px 6px;
+    background:linear-gradient(155deg,var(--soft),var(--accent));box-shadow:0 0 42px var(--action);
+    color:var(--ink);margin-bottom:10px;
+}
+.screen-preview span {display:flex;gap:4px;justify-content:center;width:100%;}
+.screen-preview i {background:linear-gradient(var(--action),var(--ink));border-radius:7px 7px 2px 2px;border-top:1px solid var(--accent);width:7%;height:12px;}
+.screen-preview span:nth-child(3) i {width:9%;height:14px;}
+.screen-preview span:nth-child(4) i {width:11%;height:16px;}
+#root .main-content .mh-gateway-card {width:min(100%,660px);}
+#root .welcome-portrait {box-shadow:0 0 0 6px var(--ink),0 12px 46px #0006;}
+#root .welcome-field {border-color:var(--card-border);background:var(--surface);}
+#root .welcome-field:focus-within {border-color:var(--accent);}
+#root .welcome-btn {background:var(--primary-gradient);box-shadow:inset 0 1px #fff3,0 10px 26px #0004;}
+[data-theme=black] .party-preview {filter:grayscale(1);}
+@media(max-width:760px) {
+    #root .home-page .home-explore {display:none;}
+    #root .room-page {padding:0 0 140px;}
+    #root .profile-page {padding:0 0 130px;}
+    #root .main-content .mh-gateway-card {padding:22px 16px;}
+    #root .settings-page {padding-inline:0;}
+}
+
+@media(max-width:760px) {
+    #root .activity-dock button {flex-shrink:0;}
+    #root .activity-dock:has(button[aria-label*="microphone"]) button[aria-label^="Room "] span {display:none;}
+}

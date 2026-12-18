@@ -1,3 +1,4 @@
+import MediaDiscovery from "../components/MediaDiscovery";
 import useMediaSearch from "../hooks/useMediaSearch";
 import { Skeletons } from "../components/layout/Appearance";
 import { useContext, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { SessionContext } from "../context/SessionContext";
 import VideoCard from "../components/video/VideoCard";
 import MoviePlayer from "../components/video/MoviePlayer";
 import axios from "axios";
-import { FaSearch, FaFilm, FaCloudUploadAlt, FaTimes } from "react-icons/fa";
+import { UploadCloud } from "lucide-react";
 
 import "../components/video/Videos.css";
 
@@ -154,31 +155,7 @@ async function uploadMovie(file) {
 
     return (
         <div className="videos-page">
-            <div className="videos-header-wrap">
-                <div className="videos-badge">
-                    <span className="badge-pulse-dot" />
-                    <span>SYNCHRONIZED CINEMA</span>
-                </div>
-                <h1 className="videos-title">🎬 Watch Together</h1>
-                <p className="videos-subtitle">
-                    Search and watch any YouTube video in real-time sync with room participants, or host a local movie screening.
-                </p>
-            </div>
-
-            <div className="videos-search-wrapper">
-                <FaSearch className="videos-search-icon" />
-                <input
-                    className="video-search"
-                    placeholder="Search YouTube videos (e.g. music videos, movie trailers, tutorials)..."
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                />
-                {query && (
-                    <button className="videos-search-clear" onClick={() => setQuery("")}>
-                        <FaTimes />
-                    </button>
-                )}
-            </div>
+            <MediaDiscovery kind="videos" query={query} setQuery={setQuery} />
 
             {!loading && query.trim() && videos.length === 0 && <p className="search-empty" role="status">No results found. Try another search.</p>}
             {loading ? <Skeletons/> : <div className="video-grid">
@@ -215,13 +192,13 @@ async function uploadMovie(file) {
 
                 <h2>
 
-                    📂 Upload Movie
+                    Host a movie
 
                 </h2>
 
                 <p>
 
-                    Upload a movie from your device and everyone inside the room can watch it together.
+                    Share a video from your device with everyone in your room.
 
                 </p>
 
@@ -233,7 +210,7 @@ async function uploadMovie(file) {
 
                 >
 
-                    🎬 Choose Movie
+                    <UploadCloud size={18}/> Choose movie
 
                 </button>
 

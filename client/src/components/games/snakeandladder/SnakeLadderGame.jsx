@@ -1,14 +1,13 @@
 import { useLayoutEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
 
 import SpectatorBanner from "../SpectatorBanner";
 import "./SnakeLadderGame.css";
 
 import TrailBoard, { center } from "./TrailBoard";
 
-export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
+export default function SnakeLadderGame({ socket, roomCode, slRoom, onLeave }) {
 
-    const navigate = useNavigate();
+
     const players = slRoom.players || [];
     const isSpectator = !players.some(p => p.id === socket.id) || slRoom.spectators?.some(s => s.id === socket.id);
     const myIndex = players.findIndex(p => p.id === socket.id);
@@ -93,11 +92,7 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
         socket.emit("sl-roll", { roomCode });
     }
 
-    function handleLeave() {
-        sessionStorage.removeItem("echo_active_game");
-        socket.emit("sl-leave", { roomCode });
-        navigate("/games");
-    }
+
 
     function getPlayerPosition(player) {
         if (animPos !== null && player.id === slRoom.lastMove?.playerId) return animPos;
@@ -118,13 +113,13 @@ export default function SnakeLadderGame({ socket, roomCode, slRoom }) {
                 <SpectatorBanner
                     gameTitle="Snake & Ladder"
                     isFinished={isFinished}
-                    onExit={handleLeave}
+                    onExit={onLeave}
                 />
             )}
 
             <div className="sl-header">
                 <h1>Snakes &amp; Ladders</h1>
-                <button onClick={handleLeave}>← Mini Games</button>
+                <button onClick={onLeave}>← Mini Games</button>
             </div>
 
             <div className="sl-layout">

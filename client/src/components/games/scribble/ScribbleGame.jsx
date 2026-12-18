@@ -1,3 +1,4 @@
+import {Audience} from "../MatchResult";
 import {
     useEffect,
     useRef,
@@ -32,6 +33,7 @@ const COLORS = [
 
 
 export default function ScribbleGame({
+    spectate,
 
     roomCode,
 
@@ -41,6 +43,8 @@ export default function ScribbleGame({
 
 }) {
 
+    const audience = <Audience viewers={scribbleRoom.spectators}/>;
+    const exit = <button className="arc-back" onClick={onLeave}>{spectate ? "Exit spectator mode" : "Leave game"}</button>;
     const canvasRef = useRef(null);
 
     const isDrawingRef = useRef(false);
@@ -63,7 +67,7 @@ export default function ScribbleGame({
     useEffect(() => {
         if (!scribbleRoom) return;
 
-        if (scribbleRoom.phase === "game_over" && prevPhaseRef.current !== "game_over") {
+        if (scribbleRoom.phase === "finished" && prevPhaseRef.current !== "game_over") {
             scribbleSounds.victory();
         } else if (scribbleRoom.phase === "drawing" && prevPhaseRef.current !== "drawing") {
             scribbleSounds.roundStart();
@@ -981,6 +985,7 @@ export default function ScribbleGame({
             <div className="scribble-game-shell">
 
                 <div className="scribble-choosing-card">
+                    {audience}{exit}
 
 
                     <div className="scribble-choose-timer">
@@ -1105,6 +1110,7 @@ export default function ScribbleGame({
             <div className="scribble-game-shell">
 
                 <div className="scribble-finished-card">
+                    {audience}{exit}
 
                     <div className="scribble-big-icon">
 
@@ -1114,7 +1120,7 @@ export default function ScribbleGame({
 
                     <h1>
 
-                        Game Finished!
+                        {leaderboard.filter(p => scribbleRoom.scores[p.id] === scribbleRoom.scores[leaderboard[0].id]).map(p=>p.username).join(" & ")} · Top score
 
                     </h1>
 
@@ -1173,7 +1179,7 @@ export default function ScribbleGame({
                     </div>
 
 
-                    <button
+                    {!spectate && <button
                         className="scribble-play-again-btn"
                         onClick={() => {
 
@@ -1189,7 +1195,7 @@ export default function ScribbleGame({
 
                         🔄 Play Again
 
-                    </button>
+                    </button>}
 
                 </div>
 
@@ -1214,6 +1220,7 @@ export default function ScribbleGame({
 
         <div className="scribble-game-shell">
 
+            {audience}
             {/* ── HEADER BOX ── */}
 
             <div className="scribble-header-box">
@@ -1249,7 +1256,7 @@ export default function ScribbleGame({
 
                             </>
 
-                        ) : hasGuessed ? (
+                        ) : spectate ? <div className="scribble-footer-status">Watching live</div> : hasGuessed ? (
 
                             <strong className="scribble-word-revealed">
 
@@ -1563,7 +1570,7 @@ export default function ScribbleGame({
 
                             </div>
 
-                        ) : hasGuessed ? (
+                        ) : spectate ? <div className="scribble-footer-status">Watching live</div> : hasGuessed ? (
 
                             <div className="scribble-footer-status correct">
 

@@ -1,3 +1,4 @@
+import {mediaClock} from "../../utils/mediaClock";
 import { useContext, useState, useEffect, useRef, useCallback } from "react";
 import { MusicContext } from "../../context/MusicContext";
 import { SessionContext } from "../../context/SessionContext";
@@ -62,8 +63,7 @@ function BottomPlayer() {
     const isSeekingRef = useRef(false);
     const ignoreTimerUntilRef = useRef(0);
     const pendingSeekTimeRef = useRef(null);
-    const pendingInitialSeekRef = useRef(null);
-    const pendingSongRef = useRef(null);
+    const [ready, setReady] = useState(false);
 
     const playNextRef = useRef(playNext);
     playNextRef.current = playNext;
@@ -95,14 +95,7 @@ function BottomPlayer() {
                 events: {
                     onReady: (event) => {
                         apiReadyRef.current = true;
-                        if (pendingSongRef.current && pendingSongRef.current.videoId) {
-                            try {
-                                event.target.loadVideoById(pendingSongRef.current.videoId);
-                                event.target.playVideo();
-                                setIsPlaying(true);
-                                startBackgroundAudio();
-                            } catch (e) {}
-                        }
+                        setReady(true);
                     },
                     onStateChange: (event) => {
                         try {
@@ -117,16 +110,6 @@ function BottomPlayer() {
                             setIsPlaying(true);
                             startBackgroundAudio();
 
-                            // If there is a pending initial seek (e.g. from joining an ongoing room), seek immediately
-                            if (pendingInitialSeekRef.current !== null && pendingInitialSeekRef.current > 0) {
-                                const target = pendingInitialSeekRef.current;
-                                pendingInitialSeekRef.current = null;
-                                try {
-                                    event.target.seekTo(target, true);
-                                    setCurrentTime(target);
-                                    ignoreTimerUntilRef.current = Date.now() + 800;
-                                } catch (e) {}
-                            }
                         } else if (event.data === 2) {
                             // Paused by user or background restriction
                             setIsPlaying(false);
@@ -181,7 +164,6 @@ function BottomPlayer() {
         }
 
         function onYouTubeIframeAPIReady() {
-            apiReadyRef.current = true;
             createPlayer();
         }
 
@@ -209,66 +191,34 @@ function BottomPlayer() {
                 } catch (e) {}
             }
             currentVideoIdRef.current = null;
-            pendingSongRef.current = null;
             return;
         }
 
-        pendingSongRef.current = currentSong;
         const vid = currentSong.videoId;
 
-        if (!playerRef.current) return;
-
-        if (vid === currentVideoIdRef.current) {
-            if (playerRef.current && typeof playerRef.current.playVideo === "function") {
-                try {
-                    if (typeof playerRef.current.getPlayerState === "function" && playerRef.current.getPlayerState() === 0) {
-                        playerRef.current.seekTo(0, true);
-                    }
-                    playerRef.current.playVideo();
-                    setIsPlaying(true);
-                    startBackgroundAudio();
-                } catch (e) {}
-            }
-            return;
-        }
+        if (!ready || !playerRef.current) return;
+        const player = playerRef.current;
         currentVideoIdRef.current = vid;
-
-        const loadVideo = async () => {
-            const startSec = (pendingInitialSeekRef.current !== null && pendingInitialSeekRef.current > 0)
-                ? pendingInitialSeekRef.current
-                : 0;
-            pendingInitialSeekRef.current = null;
-            setCurrentTime(startSec);
-
-            for (let attempt = 0; attempt < 20; attempt++) {
-                try {
-                    if (startSec > 0) {
-                        await playerRef.current.loadVideoById({
-                            videoId: vid,
-                            startSeconds: startSec
-                        });
-                    } else {
-                        await playerRef.current.loadVideoById(vid);
-                    }
-                    await playerRef.current.playVideo();
-                    setIsPlaying(true);
-                    startBackgroundAudio();
-                    try {
-                        const dur = playerRef.current.getDuration();
-                        if (dur > 0) setDuration(dur);
-                    } catch (e) {}
-                    return;
-                } catch (e) {
-                    await new Promise(r => setTimeout(r, 400));
-                }
+        let cancelled = false;
+        mediaClock(roomCode, "song", vid, state => {
+            if (cancelled || playerRef.current !== player) return;
+            const media = {videoId:vid, startSeconds:state?.time || 0};
+            if (state && !state.playing) {
+                player.cueVideoById(media);
+                stopBackgroundAudio();
+            } else {
+                player.loadVideoById(media);
+                startBackgroundAudio();
             }
-        };
-        loadVideo();
-    }, [currentSong]);
+            setCurrentTime(media.startSeconds);
+            setIsPlaying(state?.playing ?? true);
+        });
+        return () => { cancelled = true; };
+    }, [currentSong, ready, roomCode]);
 
     // Handle remote or local synchronized commands
     useEffect(() => {
-        if (!songSyncCommand || !playerRef.current) return;
+        if (!songSyncCommand || !playerRef.current || !apiReadyRef.current) return;
         try {
             if (songSyncCommand.type === "pause") {
                 playerRef.current.pauseVideo();
@@ -280,7 +230,6 @@ function BottomPlayer() {
                 stopBackgroundAudio();
             } else if (songSyncCommand.type === "resume") {
                 if (typeof songSyncCommand.time === "number") {
-                    pendingInitialSeekRef.current = songSyncCommand.time;
                     playerRef.current.seekTo(songSyncCommand.time, true);
                     setCurrentTime(songSyncCommand.time);
                     ignoreTimerUntilRef.current = Date.now() + 800;
@@ -442,7 +391,7 @@ function BottomPlayer() {
                 const cur =
                     playerRef.current && typeof playerRef.current.getCurrentTime === "function"
                         ? playerRef.current.getCurrentTime()
-                        : currentTime;
+                        : 0;
                 if (cur > 0) {
                     socket.emit("heartbeat-song", { roomCode, time: cur });
                 }
@@ -450,7 +399,7 @@ function BottomPlayer() {
         }, 4000);
 
         return () => clearInterval(interval);
-    }, [roomCode, isPlaying, currentSong, members, currentTime]);
+    }, [roomCode, isPlaying, currentSong, members]);
 
     function handleTogglePlay() {
         if (isPlaying) {

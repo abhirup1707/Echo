@@ -1,9 +1,7 @@
 const {
     PLAYER_COLORS,
-    rooms,
     createRoom,
     getRoom,
-    deleteRoom,
     rollDice,
     getEffect,
     getPublicRoom,
@@ -20,13 +18,18 @@ function scheduleSLAutoReset(io, room) {
         if (room.status === "finished") {
             resetSLGame(room);
             io.to(`sl-${room.roomCode}`).emit("sl-room", getPublicRoom(room));
+            notifyGameActivity(io, room.roomCode);
         }
     }, 7000);
 }
 
 function registerSnakeLadderEvents(io, socket) {
 
-    socket.on("sl-join", ({ roomCode, username }) => {
+    socket.on("sl-join", ({ roomCode, username, spectate }) => {
+        if (spectate && !getRoom(roomCode)?.players.length) {
+            socket.emit("sl-error", {message:"This match has ended."});
+            return;
+        }
 
         let room = getRoom(roomCode);
         if (!room) room = createRoom(roomCode);
@@ -35,31 +38,32 @@ function registerSnakeLadderEvents(io, socket) {
         const alreadySpectator = room.spectators?.some(s => s.id === socket.id);
 
         if (!alreadyPlayer) {
-            if (room.players.length >= 6 || room.status === "playing") {
+            if (spectate || room.players.length >= 6 || room.status === "playing") {
                 // Enter Spectate / Waiting Mode
                 if (!room.spectators) room.spectators = [];
                 if (!alreadySpectator) {
                     room.spectators.push({
                         id: socket.id,
-                        username: username || "Spectator"
+                        username: username || "Spectator", watchOnly: Boolean(spectate)
                     });
                 }
                 socket.join(`sl-${roomCode}`);
                 io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
-                notifyGameActivity(io, roomCode);
+                notifyGameActivity(io, room.roomCode);
                 return;
             }
+            room.spectators = room.spectators.filter(p => p.id !== socket.id);
             room.players.push({
                 id: socket.id,
                 username,
                 position: 0,
-                color: PLAYER_COLORS[room.players.length]
+                color: PLAYER_COLORS.find(color => !room.players.some(p=>p.color === color))
             });
         }
 
         socket.join(`sl-${roomCode}`);
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
-        notifyGameActivity(io, roomCode);
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -79,6 +83,7 @@ function registerSnakeLadderEvents(io, socket) {
         room.players.forEach(p => { p.position = 0; });
 
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -107,6 +112,7 @@ function registerSnakeLadderEvents(io, socket) {
             };
             room.currentTurn = (room.currentTurn + 1) % room.players.length;
             io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+            notifyGameActivity(io, room.roomCode);
             return;
         }
 
@@ -124,6 +130,7 @@ function registerSnakeLadderEvents(io, socket) {
             };
             room.gameCount++;
             io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+            notifyGameActivity(io, room.roomCode);
             scheduleSLAutoReset(io, room);
             return;
         }
@@ -146,6 +153,7 @@ function registerSnakeLadderEvents(io, socket) {
             };
             room.gameCount++;
             io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+            notifyGameActivity(io, room.roomCode);
             scheduleSLAutoReset(io, room);
             return;
         }
@@ -162,6 +170,7 @@ function registerSnakeLadderEvents(io, socket) {
         room.currentTurn = (room.currentTurn + 1) % room.players.length;
 
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -172,6 +181,7 @@ function registerSnakeLadderEvents(io, socket) {
         if (!room) return;
         resetSLGame(room);
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -181,6 +191,7 @@ function registerSnakeLadderEvents(io, socket) {
         if (!room) return;
         resetSLGame(room);
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -190,74 +201,9 @@ function registerSnakeLadderEvents(io, socket) {
         if (!room) return;
         resetSLGame(room);
         io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
-
-
-    socket.on("sl-leave", ({ roomCode }) => {
-
-        const room = getRoom(roomCode);
-        if (!room) return;
-
-        room.players = room.players.filter(p => p.id !== socket.id);
-        if (room.spectators) {
-            room.spectators = room.spectators.filter(s => s.id !== socket.id);
-        }
-
-        socket.leave(`sl-${roomCode}`);
-
-        if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-            if (room.autoResetTimer) clearTimeout(room.autoResetTimer);
-            deleteRoom(roomCode);
-            notifyGameActivity(io, roomCode);
-            return;
-        }
-
-        if (room.players.length < 2) {
-            resetSLGame(room);
-        } else if (room.currentTurn >= room.players.length) {
-            room.currentTurn = 0;
-        }
-
-        io.to(`sl-${roomCode}`).emit("sl-room", getPublicRoom(room));
-        notifyGameActivity(io, roomCode);
-
-    });
-
-
-    socket.on("disconnect", () => {
-
-        Object.values(rooms).forEach(room => {
-
-            const wasPlayer = room.players.some(p => p.id === socket.id);
-            const wasSpectator = room.spectators && room.spectators.some(s => s.id === socket.id);
-            if (!wasPlayer && !wasSpectator) return;
-
-            room.players = room.players.filter(p => p.id !== socket.id);
-            if (room.spectators) {
-                room.spectators = room.spectators.filter(s => s.id !== socket.id);
-            }
-
-            if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-                if (room.autoResetTimer) clearTimeout(room.autoResetTimer);
-                deleteRoom(room.roomCode);
-                notifyGameActivity(io, room.roomCode);
-                return;
-            }
-
-            if (room.players.length < 2) {
-                resetSLGame(room);
-            } else if (room.currentTurn >= room.players.length) {
-                room.currentTurn = 0;
-            }
-
-            io.to(`sl-${room.roomCode}`).emit("sl-room", getPublicRoom(room));
-            notifyGameActivity(io, room.roomCode);
-
-        });
-
-    });
-
 }
 
 module.exports = registerSnakeLadderEvents;

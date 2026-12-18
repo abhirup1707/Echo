@@ -472,9 +472,13 @@ export default function MovieHall() {
             <div className="movie-hall-page">
                 <div className="mh-gateway-card">
                     <div className="mh-gateway-badge">
-                        <Sparkles size={14} /> ECHO CINEVERSE 3D
+                        <Sparkles size={14} /> SPATIAL CINEMA
                     </div>
-                    <h1>Welcome to Movie Hall</h1>
+                    <h1>Movie Hall</h1>
+                    <div className="screen-preview" aria-hidden="true">
+                        <div><Film size={28}/></div>
+                        {[10, 9, 8].map(count => <span key={count}>{Array.from({length:count}, (_, i) => <i key={i}/>)}</span>)}
+                    </div>
                     <p>
                         Host a screening, choose your seats and hear friends around you in spatial audio. Headphones recommended.
                     </p>

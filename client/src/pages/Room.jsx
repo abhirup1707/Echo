@@ -1,8 +1,12 @@
+import RoomActivity, {useMatches} from "../components/games/RoomActivity";
+import {playLeaveSound} from "../utils/audioFx";
+import { Radio, MessageCircle, MonitorPlay, Music2, Gamepad2, Clapperboard, Crown, Plus, ArrowRight, Users, AudioLines, ListMusic } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { catalog } from "../components/games/catalog";
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState, useContext, useSyncExternalStore, useEffectEvent } from "react";
 import socket from "../socket";
 import "./Room.css";
+import "./RoomWorkspace.css";
 import { ProfileContext } from "../context/ProfileContext";
 import { MusicContext } from "../context/MusicContext";
 import { SessionContext } from "../context/SessionContext";
@@ -16,7 +20,7 @@ import {
   FaVolumeUp, 
   FaVolumeMute, 
   FaQrcode, 
-  FaShareAlt, 
+
   FaCheck, 
   FaCopy,
   FaSignOutAlt,
@@ -45,18 +49,28 @@ const GAME_NAMES = {
   scribble: "Scribble"
 };
 
+const compactRoom = window.matchMedia("(max-width: 1050px)");
+function subscribeToWidth(update) {
+    compactRoom.addEventListener("change", update);
+    return () => compactRoom.removeEventListener("change", update);
+}
+
 function Room() {
+  const compact = useSyncExternalStore(subscribeToWidth, () => compactRoom.matches);
   const { profile } = useContext(ProfileContext);
   const [username] = useState(profile.username);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [panel, setPanel] = useState("chat");
+  const [lastSeen, setLastSeen] = useState(0);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const {
     roomCode: sessionRoomCode,
     setRoomCode: setSessionRoomCode,
-    username: sessionUsername,
     setUsername: setSessionUsername,
     members,
+    messages,
+    cinemaState,
     setMembers,
     queue,
     setQueue,
@@ -65,6 +79,14 @@ function Room() {
     isHost,
     kickMember
   } = useContext(SessionContext);
+
+  const matches = useMatches(sessionRoomCode);
+  const liveCount = matches.length + Number(!!cinemaState?.participants?.length);
+  const activePanel = !compact && panel === "chat" ? "people" : panel;
+  const chatVisible = !compact || panel === "chat";
+  useEffect(() => {
+      if (chatVisible) setLastSeen(messages.length);
+  }, [chatVisible, messages.length]);
 
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -137,11 +159,14 @@ useEffect(() => {
     } else if (sessionRoomCode) {
       setIsJoiningPending(false);
     }
-  }, [profile?.username, sessionRoomCode]);
+  }, [profile?.username, profile.avatar, sessionRoomCode, setSessionRoomCode, setSessionUsername]);
+
+  // Socket handlers need the current session action without reconnecting on each message.
+  const recordRoom = useEffectEvent(code => setSessionRoomCode(code));
 
   useEffect(() => {
     const created = room => {
-      setSessionRoomCode(room.code);
+      recordRoom(room.code);
       setSessionUsername(username);
       setMembers(room.members);
       setIsJoiningPending(false);
@@ -153,7 +178,7 @@ useEffect(() => {
     const missing = () => {
       alert("Room not found or session has ended.");
       setIsJoiningPending(false);
-      setSessionRoomCode("");
+      recordRoom("");
       sessionStorage.removeItem("echo_auto_join_room");
       sessionStorage.removeItem("echoRoomCode");
     };
@@ -165,7 +190,7 @@ useEffect(() => {
       socket.off("members-updated", updated);
       socket.off("room-not-found", missing);
     };
-  }, []);
+  }, [setMembers, setSessionUsername, username]);
 
   function createRoom() {
     if(!profile.username){
@@ -201,7 +226,10 @@ setSessionUsername(username);
 sessionStorage.removeItem("echoRoomCode");
   }
 function leaveRoom() {
+    playLeaveSound();
 
+    setPanel("chat");
+    setLastSeen(0);
     // Leave voice call
     leaveVoiceCall();
 
@@ -228,95 +256,25 @@ return (
 
 <div className="room-page">
 
-<div className="room-top">
-
-<div className="room-title">
-
-<h1>🎧 Echo Session</h1>
-
-<p className="room-code">
-
-Room Code
-
-<strong>
-
-{sessionRoomCode || "------"}
-
-</strong>
-
-<button
-className="copy-room-btn"
-onClick={() => setShowShareModal(true)}
-title="Share Room & QR Code"
->
-<FaShareAlt /> Share
-</button>
-
-
-
-</p>
-
-{
-
-sessionRoomCode && (
-
-<div
-className="invite-box"
->
-
-<p>
-
-🔗 Invite Link
-
-</p>
-
-<input
-
-readOnly
-
-value={`${window.location.origin}/join/${sessionRoomCode}`}
-
-/>
-
-<div className="invite-buttons">
-
-<button
-type="button"
-className="invite-btn qr-btn"
-onClick={() => setShowShareModal(true)}
-title="Show QR Code & Social Share Options"
->
-<FaQrcode /> QR & Share
-</button>
-
-<button
-type="button"
-className={`invite-btn copy-btn ${copiedInvite ? "copied" : ""}`}
-onClick={() => {
-navigator.clipboard.writeText(`${window.location.origin}/join/${sessionRoomCode}`);
-setCopiedInvite(true);
-setTimeout(() => setCopiedInvite(false), 2200);
-}}
->
-{copiedInvite ? <FaCheck /> : <FaCopy />}
-<span>{copiedInvite ? "Copied!" : "Copy Link"}</span>
-</button>
-
-</div>
-
-</div>
-
-)
-
-}
-
-</div>
-
-{sessionRoomCode && (
+{sessionRoomCode && <div className="room-top">
+    <div className="room-title">
+        <span className="echo-label"><Radio size={15}/> Live room</span>
+        <h1>{sessionRoomCode}</h1>
+    </div>
+    <div className="room-invites">
+            <button onClick={() => setShowShareModal(true)}><FaQrcode/> Invite</button>
+            <button onClick={async () => {
+                try {
+                    await navigator.clipboard.writeText(window.location.origin + "/join/" + sessionRoomCode);
+                    setCopiedInvite(true);
+                    setTimeout(() => setCopiedInvite(false), 2200);
+                } catch { setShowShareModal(true); }
+            }}>{copiedInvite ? <FaCheck/> : <FaCopy/>}{copiedInvite ? "Copied" : "Copy link"}</button>
+    </div>
     <div className="room-voice-controls-wrapper">
         <div className="room-voice-status">
             <span className={`voice-status-indicator-dot ${isInCall ? "active" : isConnecting ? "connecting" : ""}`} />
-            <span>{isInCall ? "Voice Connected" : isConnecting ? "Connecting Voice..." : "Voice Idle"}</span>
+            <span>{isInCall ? "Connected" : isConnecting ? "Connecting Voice..." : "Voice chat"}</span>
         </div>
 
         <div className="room-voice-actions">
@@ -368,30 +326,20 @@ setTimeout(() => setCopiedInvite(false), 2200);
 
         {voiceError && <span className="room-voice-error-text">⚠️ {voiceError}</span>}
     </div>
-)}
-
 <div className="room-top-right-bar">
-    {sessionRoomCode && (
         <button
             type="button"
             className="leave-room-btn"
             onClick={leaveRoom}
-            title="Leave this session"
+            title="Leave this room" aria-label="Leave room"
         >
             <span className="leave-btn-icon-wrapper">
                 <FaSignOutAlt className="leave-icon" />
             </span>
-            <span className="leave-btn-label">Leave Session</span>
+            <span className="leave-btn-label">Leave room</span>
         </button>
-    )}
-
-    <div className="room-status">
-        <div className="status-dot"/>
-        {sessionRoomCode ? "Connected" : "Idle"}
-    </div>
 </div>
-
-</div>
+</div>}
 
 {!sessionRoomCode ? (
     isJoiningPending ? (
@@ -413,8 +361,9 @@ setTimeout(() => setCopiedInvite(false), 2200);
     ) : (
 <div className="room-card join-session-card">
     <div className="join-session-header">
-        <span className="join-session-badge">LIVE MULTIPLAYER</span>
-        <h2>Enter or Create Session</h2>
+        <div className="lobby-orbit" aria-hidden="true"><AudioLines/><img width="58" height="58" src="/favicon.svg" alt=""/><MessageCircle/></div>
+        <span className="join-session-badge">ECHO ROOMS</span>
+        <h2>Your room, your people</h2>
         <p>Listen together, watch movies, chat, and play mini-games in real-time.</p>
     </div>
 
@@ -426,27 +375,22 @@ setTimeout(() => setCopiedInvite(false), 2200);
         />
         <div className="join-session-user-info">
             <strong>{profile.username || "Guest User"}</strong>
-            <span>Ready to listen together 🎵</span>
+            <span>Your room profile</span>
         </div>
     </div>
 
+    <button type="button" className="join-session-btn create-btn" onClick={createRoom}>
+        <Plus size={17}/> Create a new room
+    </button>
+    <div className="room-divider">or join with a code</div>
     <div className="join-session-form">
         <input
             className="join-session-input"
-            placeholder="ENTER ROOM CODE (E.G. WGRG23)"
+            aria-label="Room code" placeholder="Room code" onKeyDown={e => { if (e.key === "Enter" && roomCode.trim()) joinRoom(); }}
             value={roomCode}
             onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
             maxLength={12}
         />
-
-        <div className="join-session-btn-row">
-            <button
-                type="button"
-                className="join-session-btn create-btn"
-                onClick={createRoom}
-            >
-                ✨ Create Room
-            </button>
 
             <button
                 type="button"
@@ -454,9 +398,8 @@ setTimeout(() => setCopiedInvite(false), 2200);
                 onClick={joinRoom}
                 disabled={!roomCode.trim()}
             >
-                🚀 Join Room
+                <ArrowRight size={17}/> Join room
             </button>
-        </div>
     </div>
 </div>
 )
@@ -465,15 +408,39 @@ setTimeout(() => setCopiedInvite(false), 2200);
 
 <>
 
-<div className="room-grid">
+<nav className="room-launch" aria-label="Room activities">
+    {[
+        ["/search", Music2, "Music"],
+        ["/movie-hall", Clapperboard, "Movie Hall"],
+        ["/stream", MonitorPlay, "Watch Party"],
+        ["/games", Gamepad2, "Games"]
+    ].map(([path, Icon, label]) => (
+        <button key={path} onClick={() => navigate(path)}><Icon size={19}/>{label}</button>
+    ))}
+</nav>
 
-<div className="left-column">
+<div className="room-workspace" data-panel={activePanel}>
+    <div className="room-switch" role="group" aria-label="Room sections">
+        {[
+            ["chat", MessageCircle, "Chat", Math.max(0, messages.length - lastSeen) || null],
+            ["people", Users, "People", members.length],
+            ["queue", ListMusic, "Queue", queue.length],
+            ["live", Radio, "Live", liveCount]
+        ].map(([key, Icon, label, count]) => (
+            <button key={key} aria-pressed={key === activePanel} onClick={() => setPanel(key)}>
+                <Icon size={16}/>{label}
+                {count !== null && (key !== "chat" || panel !== "chat") && <span>{count}</span>}
+            </button>
+        ))}
+    </div>
+    <ChatBox visible={chatVisible}/>
+    {activePanel === "live" && <RoomActivity matches={matches}/>}
 
     <div className="room-card members-card">
 
         <h2>
 
-            👥 Members ({members.length})
+            <Users size={18}/> In the room
 
         </h2>
 
@@ -512,7 +479,7 @@ setTimeout(() => setCopiedInvite(false), 2200);
                                     )}
                                     {member.isHost && (
                                         <span className="room-member-host-badge" title="Room Host">
-                                            👑 Host
+                                            <Crown size={12}/> Host
                                         </span>
                                     )}
                                     {speakingUsers[member.id] && (
@@ -580,18 +547,15 @@ setTimeout(() => setCopiedInvite(false), 2200);
             })
         }
 
+        <button className="room-add-person" onClick={() => setShowShareModal(true)}><Plus size={16}/> Invite friends</button>
     </div>
 
-</div>
-
-<div className="right-column">
-
-    {/* Side-by-Side Compact Music Section: Now Playing + Scrollable Queue */}
+    {/* Shared playback */}
     <div className="room-music-section">
         {/* Compact Now Playing Card */}
         <div className="room-card now-playing-card compact">
             <div className="now-playing-header">
-                <h2>🎵 Now Playing</h2>
+                <h2><AudioLines size={18}/> Now playing</h2>
             </div>
 
             {currentSong ? (
@@ -631,7 +595,7 @@ setTimeout(() => setCopiedInvite(false), 2200);
                 </div>
             ) : (
                 <div className="nothing-playing compact">
-                    <span>No music playing</span>
+                    <button className="room-find" onClick={() => navigate("/search")}><Plus size={16}/> Find music</button>
                 </div>
             )}
         </div>
@@ -639,22 +603,22 @@ setTimeout(() => setCopiedInvite(false), 2200);
         {/* Scrollable Queue Card */}
         <div className="room-card room-queue-card">
             <div className="room-queue-header">
-                <h2>🎵 Queue ({queue.length})</h2>
+                <h2><ListMusic size={18}/> Queue ({queue.length})</h2>
                 <button
                     className="room-play-next"
                     onClick={playNext}
                     disabled={queue.length === 0}
                     title={queue.length > 0 ? "Skip to next song" : "Queue is empty"}
                 >
-                    ▶ Play Next
+                    Play next
                 </button>
             </div>
 
             <div className="room-queue-scrollable">
                 {queue.length === 0 ? (
                     <div className="room-queue-empty">
-                        <p>Queue Empty</p>
-                        <small>Add songs from Home or Search</small>
+                        <p>Nothing queued yet</p>
+                        <small>Add tracks from Music</small>
                     </div>
                 ) : (
                     queue.map((item, index) => (
@@ -686,15 +650,6 @@ setTimeout(() => setCopiedInvite(false), 2200);
             </div>
         </div>
     </div>
-
-    {/* Chat Section */}
-    <div className="chat-section">
-        <ChatBox/>
-    </div>
-
-</div>
-
-
 
 </div>
 

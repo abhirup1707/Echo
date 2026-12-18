@@ -1,7 +1,6 @@
 const {
     createRoom,
     getRoom,
-    deleteRoom,
     checkWinner,
     getPublicRoom,
     resetTTTRoom
@@ -14,7 +13,11 @@ function registerTicTacToeEvents(io, socket) {
     // JOIN TIC TAC TOE
     // =====================================================
 
-    socket.on("ttt-join", ({ roomCode, username }) => {
+    socket.on("ttt-join", ({ roomCode, username, spectate }) => {
+        if (spectate && !getRoom(roomCode)?.players.length) {
+            socket.emit("ttt-error", {message:"This match has ended."});
+            return;
+        }
 
         let room = getRoom(roomCode);
 
@@ -27,21 +30,22 @@ function registerTicTacToeEvents(io, socket) {
         );
 
         if (!alreadyPlayer) {
-            if (room.players.length >= 2 || room.status === "playing") {
+            if (spectate || room.players.length >= 2 || room.status === "playing") {
                 // Enter Spectate / Waiting Mode
                 if (!room.spectators) room.spectators = [];
                 if (!room.spectators.find(s => s.id === socket.id)) {
                     room.spectators.push({
                         id: socket.id,
-                        username: username || "Spectator"
+                        username: username || "Spectator", watchOnly: Boolean(spectate)
                     });
                 }
                 socket.join(`ttt-${roomCode}`);
                 io.to(`ttt-${roomCode}`).emit("ttt-room", getPublicRoom(room));
-                notifyGameActivity(io, roomCode);
+                notifyGameActivity(io, room.roomCode);
                 return;
             }
             const symbol = room.players.length === 0 ? "X" : "O";
+            room.spectators = room.spectators.filter(p => p.id !== socket.id);
             room.players.push({
                 id: socket.id,
                 username,
@@ -59,7 +63,7 @@ function registerTicTacToeEvents(io, socket) {
         }
 
         io.to(`ttt-${roomCode}`).emit("ttt-room", publicRoom);
-        notifyGameActivity(io, roomCode);
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -97,6 +101,7 @@ function registerTicTacToeEvents(io, socket) {
                 if (room.status === "finished") {
                     resetTTTRoom(room);
                     io.to(`ttt-${roomCode}`).emit("ttt-room", getPublicRoom(room));
+                    notifyGameActivity(io, room.roomCode);
                 }
             }, 6000);
         } else {
@@ -104,6 +109,7 @@ function registerTicTacToeEvents(io, socket) {
         }
 
         io.to(`ttt-${roomCode}`).emit("ttt-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     });
 
@@ -132,75 +138,9 @@ function registerTicTacToeEvents(io, socket) {
 
         resetTTTRoom(room);
         io.to(`ttt-${roomCode}`).emit("ttt-room", getPublicRoom(room));
+        notifyGameActivity(io, room.roomCode);
 
     }
-
-
-    // =====================================================
-    // LEAVE
-    // =====================================================
-
-    socket.on("ttt-leave", ({ roomCode }) => {
-
-        const room = getRoom(roomCode);
-        if (!room) return;
-
-        room.players = room.players.filter(p => p.id !== socket.id);
-        if (room.spectators) {
-            room.spectators = room.spectators.filter(s => s.id !== socket.id);
-        }
-
-        socket.leave(`ttt-${roomCode}`);
-
-        if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-            deleteRoom(roomCode);
-            notifyGameActivity(io, roomCode);
-            return;
-        }
-
-        resetTTTRoom(room);
-        io.to(`ttt-${roomCode}`).emit("ttt-room", getPublicRoom(room));
-        notifyGameActivity(io, roomCode);
-
-    });
-
-
-    // =====================================================
-    // DISCONNECT
-    // =====================================================
-
-    socket.on("disconnect", () => {
-
-        Object.values(getAllRooms()).forEach(room => {
-
-            const wasPlayer = room.players.some(p => p.id === socket.id);
-            const wasSpectator = room.spectators && room.spectators.some(s => s.id === socket.id);
-            if (!wasPlayer && !wasSpectator) return;
-
-            room.players = room.players.filter(p => p.id !== socket.id);
-            if (room.spectators) {
-                room.spectators = room.spectators.filter(s => s.id !== socket.id);
-            }
-
-            if (room.players.length === 0 && (!room.spectators || room.spectators.length === 0)) {
-                deleteRoom(room.roomCode);
-                notifyGameActivity(io, room.roomCode);
-                return;
-            }
-
-            resetTTTRoom(room);
-            io.to(`ttt-${room.roomCode}`).emit("ttt-room", getPublicRoom(room));
-            notifyGameActivity(io, room.roomCode);
-
-        });
-
-    });
-
-}
-
-function getAllRooms() {
-    const { rooms } = require("./TicTacToeManager");
-    return rooms;
 }
 
 module.exports = registerTicTacToeEvents;

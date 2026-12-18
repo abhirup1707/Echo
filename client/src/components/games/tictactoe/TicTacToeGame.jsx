@@ -1,8 +1,5 @@
-import { useContext, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
 
-import { SessionContext } from "../../../context/SessionContext";
-import { ProfileContext } from "../../../context/ProfileContext";
 import { tttSounds } from "../../../utils/gameSounds";
 import SpectatorBanner from "../SpectatorBanner";
 import "./TicTacToeGame.css";
@@ -13,10 +10,10 @@ const WIN_LINES = [
     [0, 4, 8], [2, 4, 6]
 ];
 
-export default function TicTacToeGame({ socket, roomCode, tttRoom }) {
+export default function TicTacToeGame({ socket, roomCode, tttRoom, onLeave }) {
 
-    const navigate = useNavigate();
-    const { profile } = useContext(ProfileContext);
+
+
     const players = tttRoom.players || [];
     const myPlayer = players.find(p => p.id === socket.id);
     const isSpectator = !myPlayer || tttRoom.spectators?.some(s => s.id === socket.id);
@@ -49,11 +46,7 @@ export default function TicTacToeGame({ socket, roomCode, tttRoom }) {
         socket.emit("ttt-restart", { roomCode });
     }
 
-    function handleLeave() {
-        sessionStorage.removeItem("echo_active_game");
-        socket.emit("ttt-leave", { roomCode });
-        navigate("/games");
-    }
+
 
     function getStatusText() {
         if (isFinished) {
@@ -94,13 +87,13 @@ export default function TicTacToeGame({ socket, roomCode, tttRoom }) {
                 <SpectatorBanner
                     gameTitle="Tic Tac Toe"
                     isFinished={isFinished}
-                    onExit={handleLeave}
+                    onExit={onLeave}
                 />
             )}
 
             <div className="ttt-header">
                 <h1>Tic-Tac-Toe</h1>
-                <button onClick={handleLeave}>← Mini Games</button>
+                <button onClick={onLeave}>← Mini Games</button>
             </div>
 
             <div className="ttt-game-area">

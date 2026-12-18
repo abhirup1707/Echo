@@ -275,7 +275,7 @@ export default function WatchParty() {
             <h1>Watch Party</h1>
           </div>
           <p className="watch-party-subtitle">
-            Zero-buffering real-time movie & screen streaming with friends
+            Share your screen or camera with your room.
           </p>
         </div>
 
@@ -309,12 +309,10 @@ export default function WatchParty() {
         {/* CASE 1: Not in a Room */}
         {!roomCode ? (
           <div className="watch-party-empty-card">
-            <div className="empty-icon-glow">
-              <FaUsers />
-            </div>
-            <h2>Join a Room First</h2>
+            <div className="party-preview" aria-hidden="true"><FaTv/></div>
+            <h2>Bring your friends along</h2>
             <p>
-              Watch Party allows you to stream local movies, browser tabs, or your screen directly to your friends with zero buffering and pristine real-time sync.
+              Start or join a room, then choose a tab, window or camera to share.
             </p>
             <div className="empty-card-actions">
               <button
@@ -322,7 +320,7 @@ export default function WatchParty() {
                 className="watch-party-primary-btn"
                 onClick={() => navigate("/room")}
               >
-                Go to Room Session
+                Open rooms
               </button>
             </div>
           </div>
@@ -563,7 +561,7 @@ export default function WatchParty() {
                 <FaDesktop />
               </div>
               <div className="host-prompt-text">
-                <h2>Start a Watch Party Stream</h2>
+                <h2>What would you like to share?</h2>
                 <p>
                   Share a movie playing on your device (VLC, Chrome tab, Netflix, YouTube) or stream your live camera directly with everyone in room <strong>{roomCode}</strong>.
                 </p>

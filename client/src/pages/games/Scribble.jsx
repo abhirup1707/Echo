@@ -4,7 +4,7 @@ import {
     useState
 } from "react";
 import {
-    useNavigate
+    useNavigate, useSearchParams
 } from "react-router-dom";
 import {
     SessionContext
@@ -17,23 +17,27 @@ import ScribbleGame from "../../components/games/scribble/ScribbleGame";
 import "../../components/games/scribble/Lobby.css";
 
 export default function Scribble() {
+    const [params] = useSearchParams();
+    const spectate = params.has("spectate");
     const navigate = useNavigate();
-    const { roomCode } = useContext(SessionContext);
+    const { roomCode, members } = useContext(SessionContext);
     const {
         scribbleRoom,
         joinScribble,
         leaveScribble
     } = useScribble();
 
+    const joined = members.some(m => m.id === socket.id);
     const [maxRounds, setMaxRounds] = useState(5);
     const [drawTime, setDrawTime] = useState(150);
     const [wordChoices, setWordChoices] = useState(5);
 
     useEffect(() => {
-        if (!roomCode) return;
-        sessionStorage.setItem("echo_active_game", "/games/scribble");
-        joinScribble();
-    }, [roomCode, joinScribble]);
+        if (!roomCode || !joined) return;
+        if (!spectate) sessionStorage.setItem("echo_active_game", "/games/scribble");
+        joinScribble(spectate);
+        if (spectate) return () => leaveScribble();
+    }, [roomCode, joined, joinScribble, spectate, leaveScribble]);
 
     /*
         Keep local settings synchronized with server settings.
@@ -51,6 +55,7 @@ export default function Scribble() {
     ]);
 
     function handleBack() {
+        if (spectate) return navigate("/room");
         sessionStorage.removeItem("echo_active_game");
         leaveScribble();
         navigate("/games");
@@ -93,7 +98,7 @@ export default function Scribble() {
     */
     if (scribbleRoom.phase !== "lobby") {
         return (
-            <ScribbleGame
+            <ScribbleGame spectate={spectate}
                 roomCode={roomCode}
                 scribbleRoom={scribbleRoom}
                 onLeave={handleBack}
@@ -101,6 +106,7 @@ export default function Scribble() {
         );
     }
 
+    if (spectate) return <button className="arc-primary" onClick={handleBack}>Match ended · Back to room</button>;
     const players = scribbleRoom.players || [];
     const isHost = scribbleRoom.host === socket.id;
 

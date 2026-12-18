@@ -1,5 +1,4 @@
 const {
-    sessions,
     createSession,
     getSession,
     deleteSession,
@@ -20,6 +19,12 @@ function registerSessionHandlers(io, socket) {
 
     console.log("Connected:", socket.id);
 
+    function switchSession(code) {
+        const previous = socket.data.sessionCode;
+        if (previous && previous !== code) leaveSession({roomCode:previous});
+        socket.data.sessionCode = code;
+    }
+
     socket.on("create-session", ({ username, sessionName, avatar }) => {
         socket.username = username;
 
@@ -30,6 +35,7 @@ function registerSessionHandlers(io, socket) {
             avatar
         );
 
+        switchSession(session.code);
         socket.join(session.code);
 
         socket.emit("session-created", {
@@ -56,6 +62,7 @@ function registerSessionHandlers(io, socket) {
             return;
         }
 
+        switchSession(roomCode);
         const isHost = Boolean(
             session.host === socket.id ||
 
@@ -132,7 +139,7 @@ if (session.currentSong) {
 
 if (session.currentMovie) {
 
-    let currentTime = session.movieTime;
+    let currentTime = Number(session.movieTime) || 0;
     if (session.moviePlaying && session.movieUpdatedAt) {
         currentTime += (Date.now() - session.movieUpdatedAt) / 1000;
     }
@@ -172,6 +179,19 @@ if (session.currentMovie) {
     socket.on("get-minigames-status", ({ roomCode }) => {
         if (!roomCode) return;
         socket.emit("minigames-status", getMinigamesStatus(roomCode));
+    });
+
+    // Re-sample after a slow iframe has loaded, never before membership.
+    socket.on("media-clock", ({roomCode,kind,videoId},reply) => {
+        const session = getSession(roomCode);
+        if (typeof reply !== "function" || !session?.members.some(m=>m.id===socket.id)) return;
+        const song = kind === "song";
+        const item = song ? session.currentSong : session.currentVideo;
+        if (!item || item.videoId !== videoId) return reply(null);
+        const playing = song ? session.playing : session.videoPlaying;
+        const updated = song ? session.songUpdatedAt : session.videoUpdatedAt;
+        const base = Number(song ? session.songTime : session.videoTime) || 0;
+        reply({playing:!!playing,time:base+(playing && updated ? Math.max(0,Date.now()-updated)/1000 : 0)});
     });
 
     socket.on("play-song", ({ roomCode, song }) => {
@@ -512,7 +532,6 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
     // Verify caller is host
     const isHost = Boolean(
         session.host === socket.id ||
-        (session.hostUsername && socket.username === session.hostUsername) ||
         (session.members[0] && session.members[0].id === socket.id)
     );
 
@@ -522,19 +541,19 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
     }
 
     // Cannot kick yourself
-    if (socket.id === targetSocketId || (targetUsername && socket.username === targetUsername)) {
+    if (socket.id === targetSocketId || (!targetSocketId && targetUsername && socket.username === targetUsername)) {
         return;
     }
 
     const targetMember = session.members.find(
-        m => m.id === targetSocketId || (targetUsername && m.username === targetUsername)
+        m => targetSocketId ? m.id === targetSocketId : targetUsername && m.username === targetUsername
     );
 
     if (!targetMember) return;
 
     // Remove from session members
     session.members = session.members.filter(
-        m => m.id !== targetMember.id && m.username !== targetMember.username
+        m => m.id !== targetMember.id
     );
 
     // Notify the kicked target user
@@ -547,6 +566,7 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
     const targetSocket = io.sockets.sockets.get(targetMember.id);
     if (targetSocket) {
         targetSocket.leave(roomCode);
+        targetSocket.data.sessionCode = null;
     }
 
     // Voice call cleanup for kicked user
@@ -563,8 +583,9 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
         io.to(roomCode).emit("stream-stopped");
     }
 
+    socket.to(roomCode).emit("member-departed",{roomCode,id:targetMember.id});
     // Cinema cleanup for kicked member
-    require("../games/WordRush").leave(io, roomCode, targetMember.id);
+    if (targetSocket) require("../games/RoomGames").leaveAll(io, targetSocket, roomCode);
     removeCinemaParticipant(roomCode, targetMember.id, targetMember.username);
     const kickCinemaState = getPublicCinemaState(roomCode);
     if (kickCinemaState) {
@@ -578,7 +599,7 @@ socket.on("kick-member", ({ roomCode, targetSocketId, targetUsername }) => {
     const kickNotice = {
         id: Date.now(),
         sender: "System",
-        text: `👢 ${targetMember.username} was kicked from the room by the host.`,
+        message: `👢 ${targetMember.username} was kicked from the room by the host.`,
         isSystem: true,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
@@ -714,17 +735,19 @@ socket.on("add-to-queue", ({ roomCode, song, username }) => {
 
     });
 
-socket.on("leave-session", ({ roomCode }) => {
+socket.on("leave-session", leaveSession);
+function leaveSession({roomCode}) {
 
     const session = getSession(roomCode);
 
-    if (!session) return;
+    if (!session?.members.some(m=>m.id===socket.id)) return;
 
     session.members = session.members.filter(
         member => member.id !== socket.id
     );
 
     socket.leave(roomCode);
+    socket.data.sessionCode = null;
 
     if (session.voiceMembers) {
         session.voiceMembers.delete(socket.id);
@@ -757,8 +780,9 @@ socket.on("leave-session", ({ roomCode }) => {
         }
     }
 
+    socket.to(roomCode).emit("member-departed",{roomCode,id:socket.id});
     // Cinema cleanup on explicit leave
-    require("../games/WordRush").leave(io, roomCode, socket.id);
+    require("../games/RoomGames").leaveAll(io, socket, roomCode);
     removeCinemaParticipant(roomCode, socket.id, socket.username);
     const leaveCinemaState = getPublicCinemaState(roomCode);
     if (leaveCinemaState) {
@@ -823,7 +847,7 @@ if (session.members.length === 0) {
 
 }
 
-});
+}
     socket.on("pause-song", ({ roomCode, time }) => {
         const session = getSession(roomCode);
         if (session) {
@@ -920,7 +944,7 @@ socket.on("sync-movie", ({ roomCode }) => {
     const session = getSession(roomCode);
     if (!session || !session.currentMovie) return;
 
-    let currentTime = session.movieTime;
+    let currentTime = Number(session.movieTime) || 0;
     if (session.moviePlaying && session.movieUpdatedAt) {
         currentTime += (Date.now() - session.movieUpdatedAt) / 1000;
     }
@@ -985,94 +1009,7 @@ socket.on("movie-download-start", ({ roomCode }) => {
 });
 
     socket.on("disconnect", () => {
-
-        console.log(socket.id, "Disconnected");
-
-        for (const code in sessions) {
-
-            const session = sessions[code];
-
-            session.members = session.members.filter(
-                member => member.id !== socket.id
-            );
-
-            if (session.voiceMembers) {
-                session.voiceMembers.delete(socket.id);
-            }
-
-            socket.to(code).emit("voice-peer-left", {
-                socketId: socket.id
-            });
-
-            // Stream cleanup on disconnect
-            if (session.activeStream) {
-                if (session.activeStream.streamerId === socket.id) {
-                    session.activeStream = null;
-                    socket.to(code).emit("stream-stopped");
-                } else {
-                    io.to(session.activeStream.streamerId).emit("stream-viewer-left", {
-                        viewerId: socket.id
-                    });
-                }
-            }
-
-            removeCinemaParticipant(code, socket.id);
-
-            // Host migration on disconnect
-            if (session.host === socket.id) {
-                if (session.members.length > 0) {
-                    session.host = session.members[0].id;
-                    session.hostUsername = session.members[0].username;
-                } else {
-                    session.host = null;
-                    session.hostUsername = null;
-                }
-            }
-
-            if (session.cinema) io.to(code).emit("cinema-state", getPublicCinemaState(code));
-            io.to(code).emit(
-                "members-updated",
-                getPublicMembersWithGames(session)
-            );
-
-           if (session.members.length === 0) {
-
-    const uploadFolder = path.join(
-
-        __dirname,
-
-        "..",
-
-        "uploads",
-
-        code
-
-    );
-
-    if (fs.existsSync(uploadFolder)) {
-
-        fs.rmSync(uploadFolder, {
-
-            recursive: true,
-
-            force: true
-
-        });
-
-        console.log(
-
-            "🗑 Deleted uploads:",
-
-            code
-
-        );
-
-    }
-
-    deleteSession(code);
-
-}
-        }
+        if (socket.data.sessionCode) leaveSession({roomCode:socket.data.sessionCode});
     });
 }
 

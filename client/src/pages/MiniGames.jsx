@@ -11,6 +11,7 @@ export default function MiniGames() {
     const [mode, setMode] = useState("All");
     const navigate = useNavigate();
     const { roomCode } = useContext(SessionContext);
+    const [matches, setMatches] = useState([]);
     const [counts, setCounts] = useState({
         wordrush: 0, scribble: 0,
         uno: 0,
@@ -29,6 +30,7 @@ export default function MiniGames() {
     }, [navigate]);
 
     useEffect(() => {
+        setMatches([]);
         if (!roomCode) {
             setCounts({
                 wordrush: 0, scribble: 0,
@@ -43,6 +45,7 @@ export default function MiniGames() {
 
         function handleMinigamesStatus(data) {
             if (data?.roomCode && data.roomCode !== roomCode) return;
+            setMatches(data?.matches || []);
             if (data?.counts) {
                 setCounts(prev => ({ ...prev, ...data.counts }));
             }
@@ -77,6 +80,7 @@ export default function MiniGames() {
         </div>
         <div className={"arc-grid " + mode.toLowerCase()}>
             {visible.map(game => <GameCard key={game.slug} game={game} mode={mode}
+                watch={matches.some(m => m.id === game.id && m.live && !m.players.includes(socket.id))}
                 players={counts[game.slug] || counts[game.id]} roomCode={roomCode}/>)}
         </div>
     </main>;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Film, Armchair, ArrowRight } from "lucide-react";
 import { CINEMA_SEAT_CONFIG } from "../../utils/cinemaSeats";
 import "./CinemaSeatMap.css";
@@ -7,6 +8,7 @@ export default function CinemaSeatMap({
     hallAlreadyOpen, featureTitle, onSeatPreview, onSeatSelect, onConfirmTicket,
     onChangeSeat, onEnterHall, onOpenFeaturePicker, roomCode
 }) {
+    const [inspected, inspect] = useState(null);
     const chosen = mySeatId || activeViewingSeatId;
     const ready = participants.filter(p=>p.hasTicket);
     function chair(row, n) {
@@ -14,15 +16,26 @@ export default function CinemaSeatMap({
         const occupant = seatClaims[id];
         const mine = id === mySeatId;
         return <button key={id} title={id + (occupant ? " · " + occupant.username : "")}
-            aria-label={"Seat " + id} aria-pressed={mine} disabled={!!occupant && !mine}
+            aria-label={"Seat " + id + (occupant ? " · "+occupant.username : "")} aria-pressed={mine}
+            onFocus={()=>inspect(occupant ? id : null)} onMouseEnter={()=>inspect(occupant ? id : null)}
             className={mine ? "mine" : occupant ? "taken" : ""}
-            onClick={()=>{onSeatPreview(id);onSeatSelect(id);}}>{n}</button>;
+            onClick={()=>{
+                if (occupant && !mine) return inspect(id);
+                onSeatPreview(id);onSeatSelect(id);
+            }}>{occupant && !mine ? occupant.username?.slice(0,1) : n}</button>;
     }
     return <section className="csm-container">
         <header>
             <div><small>{roomCode ? "ROOM " + roomCode : "SOLO PREVIEW"}</small><h2>{featureTitle}</h2></div>
             {isAdmin && <button onClick={onOpenFeaturePicker}><Film size={16}/> Movie</button>}
         </header>
+        <div className="seat-occupants" aria-live="polite">
+            {inspected && seatClaims[inspected] && <strong>{inspected} · {seatClaims[inspected].username}</strong>}
+            {Object.entries(seatClaims).map(([id,person]) =>
+                <button key={id} onClick={()=>inspect(id)} aria-pressed={inspected === id}>
+                    <b>{id}</b> {person.username}{person.confirmed && " ✓"}
+                </button>)}
+        </div>
         <div className="csm-map">
             <div className="csm-screen">SCREEN</div>
             {CINEMA_SEAT_CONFIG.map(({row,leftSeats,rightSeats})=>
@@ -33,7 +46,7 @@ export default function CinemaSeatMap({
                 </div>)}
         </div>
         <div className="csm-key"><span>Available</span><span>Your seat</span><span>Friends</span></div>
-        <div className="csm-friends">{participants.map(p=>
+        <div className="csm-friends">{participants.filter(p=>!p.seatId).map(p=>
             <span key={p.socketId || p.username}>{p.username} · {p.seatId || "Choosing"}{p.hasTicket && " ✓"}</span>)}</div>
         <footer>
             <div><Armchair size={19}/> {mySeatId || "Choose a seat"} <small>{ready.length} ready</small></div>
