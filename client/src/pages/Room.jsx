@@ -91,6 +91,8 @@ function Room() {
 
   const navigate = useNavigate();
   const { state } = useLocation();
+  const connected = useConnectionId();
+  const [pending, setPending] = useState(null);
   useEffect(() => {
     if (!sessionRoomCode || !members.some(member => member.id === socket.id)) return;
     const game = catalog.find(g => g.slug === state?.game);
@@ -142,7 +144,7 @@ useEffect(() => {
       ""
     ).trim().toUpperCase();
 
-    if (autoCode && profile?.username && sessionRoomCode !== autoCode) {
+    if (autoCode && connected && profile?.username && sessionRoomCode !== autoCode) {
       console.log("⚡ Auto-joining room from invite link:", autoCode);
       sessionStorage.removeItem("echo_auto_join_room");
       sessionStorage.removeItem("echoRoomCode");
@@ -160,7 +162,7 @@ useEffect(() => {
     } else if (sessionRoomCode) {
       setIsJoiningPending(false);
     }
-  }, [profile?.username, profile.avatar, sessionRoomCode, setSessionRoomCode, setSessionUsername]);
+  }, [connected, profile?.username, profile.avatar, sessionRoomCode, setSessionRoomCode, setSessionUsername]);
 
   // Socket handlers need the current session action without reconnecting on each message.
   const recordRoom = useEffectEvent(code => setSessionRoomCode(code));
@@ -193,43 +195,33 @@ useEffect(() => {
     };
   }, [setMembers, setSessionUsername, username]);
 
-  const connected = useConnectionId();
-
-  function createRoom() {
-    if (!socket.connected) return socket.connect();
-    if(!profile.username){
-      alert("Enter your name");
-      return;
-    }
-
-socket.emit("create-session", {
-    username: profile.username,
-    avatar: profile.avatar || "",
-    sessionName: "Echo Session"
-});
+  function requestRoom(action) {
+    if (pending || sessionRoomCode) return;
+    if (!profile?.username || (action === "join" && !roomCode.trim())) return;
+    setPending({ action, code: roomCode.trim().toUpperCase() });
+    if (!socket.connected) socket.connect();
   }
 
-  function joinRoom() {
-    if (!socket.connected) return socket.connect();
-    if (!username || !roomCode) {
-      alert("Enter your name and room code");
-      return;
+  // Keep a single request on this page, not in Socket.IO's offline buffer.
+  // Navigating away or cancelling before connection discards it.
+  const sendRequest = useEffectEvent(({ action, code }) => {
+    const member = { username: profile.username, avatar: profile.avatar || "" };
+    if (action === "create") {
+      socket.emit("create-session", { ...member, sessionName: "Echo Session" });
+    } else {
+      socket.emit("join-session", { ...member, roomCode: code });
+      setSessionRoomCode(code);
+      setSessionUsername(member.username);
+      sessionStorage.removeItem("echoRoomCode");
     }
+  });
 
-    socket.emit("join-session", {
-      roomCode,
-      username: profile.username,
-      avatar: profile.avatar || "",
-    });
+  useEffect(() => {
+    if (!pending || !connected || !socket.connected) return;
+    setPending(null);
+    if (!sessionRoomCode) sendRequest(pending);
+  }, [pending, connected, sessionRoomCode]);
 
-
-
-setSessionRoomCode(roomCode);
-
-setSessionUsername(username);
-
-sessionStorage.removeItem("echoRoomCode");
-  }
 function leaveRoom() {
     playLeaveSound();
 
@@ -260,7 +252,7 @@ function leaveRoom() {
 return (
 
 <div className="room-page">
-<JoinStatus room/>
+<JoinStatus room pending={pending?.action} cancel={() => setPending(null)}/>
 
 {sessionRoomCode && <div className="room-top">
     <div className="room-title">
@@ -385,14 +377,14 @@ return (
         </div>
     </div>
 
-    <button type="button" className="join-session-btn create-btn" disabled={!connected} onClick={createRoom}>
+    <button type="button" className="join-session-btn create-btn" disabled={!!pending} onClick={() => requestRoom("create")}>
         <Plus size={17}/> Create a new room
     </button>
     <div className="room-divider">or join with a code</div>
     <div className="join-session-form">
         <input
-            className="join-session-input"
-            aria-label="Room code" placeholder="Room code" onKeyDown={e => { if (e.key === "Enter" && roomCode.trim()) joinRoom(); }}
+            className="join-session-input" disabled={!!pending}
+            aria-label="Room code" placeholder="Room code" onKeyDown={e => { if (e.key === "Enter" && roomCode.trim()) requestRoom("join"); }}
             value={roomCode}
             onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
             maxLength={12}
@@ -401,8 +393,8 @@ return (
             <button
                 type="button"
                 className="join-session-btn join-btn"
-                onClick={joinRoom}
-                disabled={!connected || !roomCode.trim()}
+                onClick={() => requestRoom("join")}
+                disabled={!!pending || !roomCode.trim()}
             >
                 <ArrowRight size={17}/> Join room
             </button>
